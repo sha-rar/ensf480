@@ -1,23 +1,25 @@
+// Strategy pattern: PaymentManager is the context. It doesn't know how each
+// payment method works; it just calls pay() on whichever strategy is set.
 public class PaymentManager {
 
     // temp here remove when connect to SQL thsi is for save payment history
     private Payment[] payments = new Payment[100];
     private int paymentCount = 0;
 
-    // pick a payment here
-    public boolean validatePaymentInformation(String method) {
-        if ("Credit Card".equals(method)
-                || "Debit Card".equals(method)) {
-            return true;
-        }
+    private PaymentStrategy paymentStrategy;
 
-        return false;
+    // The user's chosen payment method
+    public void setPaymentStrategy(PaymentStrategy paymentStrategy) {
+        this.paymentStrategy = paymentStrategy;
+    }
+
+    public PaymentStrategy getPaymentStrategy() {
+        return paymentStrategy;
     }
 
     // some checking
     public boolean processPayment(Customer customer,
-            BookingPaymentAccess booking,
-            String method) throws Exception {
+            BookingPaymentAccess booking) throws Exception {
 
         if (customer == null) {
             throw new IllegalArgumentException(
@@ -39,7 +41,7 @@ public class PaymentManager {
                     "This booking can't be paid right now.");
         }
 
-        if (!validatePaymentInformation(method)) {
+        if (paymentStrategy == null) {
             throw new IllegalArgumentException(
                     "Please choose a payment method.");
         }
@@ -58,8 +60,8 @@ public class PaymentManager {
                     "Payment history is full.");
         }
 
-        // JUst to add some fun simulate a 20% chance of payment failure.
-        if (Math.random() < 0.2) {
+        // Delegate to the selected strategy (cards may be declined, cash always succeeds)
+        if (!paymentStrategy.pay(amount)) {
             return false;
         }
 
@@ -68,7 +70,7 @@ public class PaymentManager {
                 booking.getBookingId(),
                 customer.getCustomerId(),
                 amount,
-                method);
+                paymentStrategy.getMethodName());
 
         // Save payment and confirm the booking.
         int paymentId = booking.savePaymentAndConfirmBooking(payment);
