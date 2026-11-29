@@ -2,23 +2,20 @@ import java.sql.*;
 import java.util.ArrayList;
 
 // Singleton
-// Only one instance of DatabaseManager per FlightManager instance
-
 public final class DatabaseManager {
   public final String DBURL;
   public final String USERNAME;
   public final String PASSWORD;
 
   private Connection dbConnect;
-  private ResultSet results;    // don't need to keep redeclaring for results.
+  private ResultSet results;
 
-  private static DatabaseManager onlyInstance; 
+  private static DatabaseManager onlyInstance;
 
   private DatabaseManager() {
-    
-    this.DBURL = "jdbc:mysql://localhost/FlightManager";
-    this.USERNAME = "user";
-    this.PASSWORD = "password";
+    this.DBURL = "jdbc:mysql://localhost:3306/FLIGHTMANAGER";
+    this.USERNAME = "root";
+    this.PASSWORD = "240670";
   }
 
   public static DatabaseManager getInstance() {
@@ -41,11 +38,6 @@ public final class DatabaseManager {
     return this.USERNAME;
   }
 
-  // STATEMENT METHODS, POSSIBLE FACADE TO "DATABASE" SUBSYSTEM
-  // MAY MOVE initializeConnection() to subsystem.
-  // Alternatively, facade that has DatabaseManager as a subsystem
-  // simplified controls in parent controller for certain actions
-
   public ArrayList<String> selectPublicUserInfo() {
     ArrayList<String> info = new ArrayList<>();
 
@@ -56,6 +48,7 @@ public final class DatabaseManager {
       while (results.next()) {
         String userName = results.getString("UserName");
         String userRole = results.getString("Role");
+
         info.add(userName);
         info.add(userRole);
       }
@@ -91,6 +84,7 @@ public final class DatabaseManager {
     } catch (SQLException ex) {
       ex.printStackTrace();
     }
+
     return info;
   }
 
@@ -125,36 +119,66 @@ public final class DatabaseManager {
     } catch (SQLException ex) {
       ex.printStackTrace();
     }
+
     return info;
   }
 
   public void insertNewUser(
-    String userName, String passWord, String userRole, 
-    String realName, String phoneNumber, String address) {
-      
-      try {
-        // INFO VALIDATION CALL ON THIS LINE
+      String userName, String passWord, String userRole,
+      String realName, String phoneNumber, String address)
+      throws SQLException {
 
-        String query = "INSERT INTO USER_INFO (UserName, PassWord, Role, Name, Phone, Address) VALUES (?, ?, ?, ?, ?, ?)";
-        PreparedStatement myStmt = dbConnect.prepareStatement(query);
-        
-        myStmt.setString(1, userName);
-        myStmt.setString(2, passWord);
-        myStmt.setString(3, userRole);
-        myStmt.setString(4, realName);
-        myStmt.setString(5, phoneNumber);
-        myStmt.setString(6, address);
-        myStmt.executeUpdate();
-        myStmt.close();
-      } catch (SQLException ex) {
-        ex.printStackTrace();
-      }
+    String query = "INSERT INTO USER_INFO "
+        + "(UserName, PassWord, Role, Name, Phone, Address) "
+        + "VALUES (?, ?, ?, ?, ?, ?)";
+
+    try (PreparedStatement myStmt = dbConnect.prepareStatement(query)) {
+      myStmt.setString(1, userName);
+      myStmt.setString(2, passWord);
+      myStmt.setString(3, userRole);
+      myStmt.setString(4, realName);
+      myStmt.setString(5, phoneNumber);
+      myStmt.setString(6, address);
+
+      myStmt.executeUpdate();
     }
+  }
 
-  // Returns the role ("Member", "Administrator", "Guest") if valid, or null if invalid
+  public void insertNewFlight(
+      String flightID, String flightDestination, String flightDepartureDate,
+      String flightDepartureTime, String flightDuration, String arrivalTime,
+      String airline, String flightPrice) {
+
+    try {
+      String query = "INSERT INTO FLIGHT_LISTINGS "
+          + "(FlightID, Destination, DepartureDate, DepartureTime, "
+          + "Duration, ArrivalTime, Airline, Price) "
+          + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+
+      PreparedStatement myStmt = dbConnect.prepareStatement(query);
+
+      myStmt.setString(1, flightID);
+      myStmt.setString(2, flightDestination);
+      myStmt.setString(3, flightDepartureDate);
+      myStmt.setString(4, flightDepartureTime);
+      myStmt.setString(5, flightDuration);
+      myStmt.setString(6, arrivalTime);
+      myStmt.setString(7, airline);
+      myStmt.setString(8, flightPrice);
+
+      myStmt.executeUpdate();
+      myStmt.close();
+    } catch (SQLException ex) {
+      ex.printStackTrace();
+    }
+  }
+
+  // Returns the role if valid, or null if invalid.
   public String validateLogin(String userName, String passWord) {
     try {
-      String query = "SELECT Role FROM USER_INFO WHERE UserName = ? AND PassWord = ?";
+      String query = "SELECT Role FROM USER_INFO "
+          + "WHERE UserName = ? AND PassWord = ?";
+
       PreparedStatement myStmt = dbConnect.prepareStatement(query);
       myStmt.setString(1, userName);
       myStmt.setString(2, passWord);
@@ -162,42 +186,16 @@ public final class DatabaseManager {
       ResultSet rs = myStmt.executeQuery();
 
       if (rs.next()) {
-          String role = rs.getString("Role");
-          myStmt.close();
-          return role; // login success, return the role
+        String role = rs.getString("Role");
+        myStmt.close();
+        return role;
       }
-      myStmt.close();
 
-    }catch (SQLException ex) {
+      myStmt.close();
+    } catch (SQLException ex) {
       ex.printStackTrace();
     }
-    return null; // login failed
+
+    return null;
   }
-
-    public void insertNewFlight(
-      String flightID, String flightDestination, String flightDepartureDate,
-      String flightDepartureTime, String flightDuration, String arrivalTime,
-      String airline, String flightPrice) {
-
-        try {
-          // INFO VALIDATION CALL ON THIS LINE
-
-          String query = "INSERT INTO FLIGHT_LISTINGS (FlightID, Destination, DepartureDate, DepartureTime, Duration, ArrivalTime, Airline, Price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-          PreparedStatement myStmt = dbConnect.prepareStatement(query);
-          
-          myStmt.setString(1, flightID);
-          myStmt.setString(2, flightDestination);
-          myStmt.setString(3, flightDepartureDate);
-          myStmt.setString(4, flightDepartureTime);
-          myStmt.setString(5, flightDuration);
-          myStmt.setString(6, arrivalTime);
-          myStmt.setString(7, airline);
-          myStmt.setString(8, flightPrice);
-          myStmt.executeUpdate();
-          myStmt.close();
-        } catch(SQLException ex) {
-          ex.printStackTrace();
-        }
-    }
-
 }

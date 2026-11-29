@@ -3,8 +3,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// Observer pattern: PromotionManager is the subject. Observers register here and
-// are notified when a monthly promotion is active.
+// Observer pattern: PromotionManager notifies registered observers.
 public class PromotionManager {
 
     private final List<PromotionObserver> observers = new ArrayList<>();
@@ -20,46 +19,51 @@ public class PromotionManager {
     }
 
     public void notifyObservers(String promotionMessage) {
-        // Copy so an observer can unregister itself during update()
+        // Copy so an observer can unregister itself during update().
         for (PromotionObserver observer : new ArrayList<>(observers)) {
             observer.update(promotionMessage);
         }
     }
 
-    // Notifies all observers if a promotion is active on the given date.
-    // Returns true if observers were notified.
     public boolean checkAndNotify(LocalDate date) {
         if (!checkMonthlyPromotion(date)) {
             return false;
         }
+
         notifyObservers(getPromotionBanner(date));
         return true;
     }
 
-    // Short one-line message for banners
     public String getPromotionBanner(LocalDate date) {
-        return "Monthly promotion for " + date.getMonth() + " " + date.getYear()
+        return "Monthly promotion for "
+                + date.getMonth() + " " + date.getYear()
                 + " is live! Click \"View Promotions\" for details.";
     }
 
+    // Display this month's promotion.
     public String getCurrentPromotions(LocalDate date) {
-        return "Monthly Promotion News"
+        return "Monthly Promotions"
                 + "\n" + date.getMonth() + " " + date.getYear()
-                + "\n\nWelcome to this month's travel news!"
-                + "\nCheck the flight list for available fares."
-                + "\n\nThis is a sample message for the project.";
+                + "\n\nEarly Morning Special"
+                + "\nGet 10% off flights departing"
+                + " between 00:00 and 05:59."
+                + "\n\nAll other flights use the regular price.";
     }
 
-    // promot if the flight is from 0 to 6am
-    public double calculateDiscountedPrice(double originalPrice, LocalTime departureTime) {
+    // Apply a 10% discount to early morning flights.
+    public double calculateDiscountedPrice(
+            double originalPrice, LocalTime departureTime) {
+
         if (departureTime.getHour() < 6) {
             double discountedPrice = originalPrice * 0.9;
 
-            return Math.round(discountedPrice * 100.00) / 100.00;
+            return Math.round(discountedPrice * 100.0) / 100.0;
         }
+
         return originalPrice;
     }
 
+    // Check whether today is the first day of the month.
     public boolean checkMonthlyPromotion(LocalDate date) {
         return date.getDayOfMonth() == 1;
     }
