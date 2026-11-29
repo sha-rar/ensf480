@@ -133,7 +133,7 @@ public final class DatabaseManager {
     String realName, String phoneNumber, String address) {
       
       try {
-        // INFO VALIDATION THIS LINE
+        // INFO VALIDATION CALL ON THIS LINE
 
         String query = "INSERT INTO USER_INFO (UserName, PassWord, Role, Name, Phone, Address) VALUES (?, ?, ?, ?, ?, ?)";
         PreparedStatement myStmt = dbConnect.prepareStatement(query);
@@ -146,7 +146,7 @@ public final class DatabaseManager {
         myStmt.setString(6, address);
         myStmt.executeUpdate();
         myStmt.close();
-      }catch (SQLException ex) {
+      } catch (SQLException ex) {
         ex.printStackTrace();
       }
     }
@@ -173,4 +173,31 @@ public final class DatabaseManager {
     }
     return null; // login failed
   }
+
+    public void insertNewFlight(
+      String flightID, String flightDestination, String flightDepartureDate,
+      String flightDepartureTime, String flightDuration, String arrivalTime,
+      String airline, String flightPrice) {
+
+        try {
+          // INFO VALIDATION CALL ON THIS LINE
+
+          String query = "INSERT INTO FLIGHT_LISTINGS (FlightID, Destination, DepartureDate, DepartureTime, Duration, ArrivalTime, Airline, Price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+          PreparedStatement myStmt = dbConnect.prepareStatement(query);
+          
+          myStmt.setString(1, flightID);
+          myStmt.setString(2, flightDestination);
+          myStmt.setString(3, flightDepartureDate);
+          myStmt.setString(4, flightDepartureTime);
+          myStmt.setString(5, flightDuration);
+          myStmt.setString(6, arrivalTime);
+          myStmt.setString(7, airline);
+          myStmt.setString(8, flightPrice);
+          myStmt.executeUpdate();
+          myStmt.close();
+        } catch(SQLException ex) {
+          ex.printStackTrace();
+        }
+    }
+
 }
