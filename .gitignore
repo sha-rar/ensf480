@@ -1,2 +1,7 @@
-# local history
-.history/
+# Java compiled files
+*.class
+*.iml
+
+# Temporary local test programs
+/src/TestAllPanels.java
+/src/TestPaymentPanel.java

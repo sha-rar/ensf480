@@ -1,5 +1,11 @@
 DROP DATABASE IF EXISTS FLIGHTMANAGER;
 CREATE DATABASE FLIGHTMANAGER;
+
+-- App login used by DatabaseManager.java (run this script as root once)
+CREATE USER IF NOT EXISTS 'user'@'localhost' IDENTIFIED BY 'password';
+GRANT ALL PRIVILEGES ON FLIGHTMANAGER.* TO 'user'@'localhost';
+FLUSH PRIVILEGES;
+
 USE FLIGHTMANAGER;
 
 DROP TABLE IF EXISTS USER_ROLES;
@@ -31,7 +37,7 @@ INSERT INTO USER_INFO (UserName, PassWord, Role, Name, Phone, Address)
 VALUES
 ('John316', 'VerryBerry@32', 'Member', 'John Doe', '909-293-4486', '28 Grove St. LA'),
 ('ironMaiden', 'fearoftheDARK99', 'Member', 'Bruce Dickinson', '909-495-6664', '486 Rolling Gr. LN'),
-('MalcolmToddHobert', 'YouOweMe24''', 'Administrator', 'Malcolm Todd', '212-800-1856', '800 Lones Way LA');
+('MalcolmToddHobert', 'YouOweMe24', 'Administrator', 'Malcolm Todd', '212-800-1856', '800 Lones Way LA');
 
 DROP TABLE IF EXISTS FLIGHT_LISTINGS;
 CREATE TABLE FLIGHT_LISTINGS (
@@ -54,3 +60,5 @@ VALUES
 ('BC2611232355','Vancouver BC', '2026-11-23', '23:55:00', '01:35:00', '00:30:00', 'WestJet', 203.00),
 ('ON2612071110', 'Toronto ON', '2026-12-07', '11:10:00', '03:35:00', '15:45:00', 'Flair Airlines', 181.00),
 ('NY2701130745','New York NY', '2027-01-13', '07:45:00', '04:41:00', '13:26:00', 'Air Canada', 448.00);
+
+

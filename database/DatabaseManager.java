@@ -1,25 +1,21 @@
 import java.sql.*;
 import java.util.ArrayList;
-import java.util.List;
 
 // Singleton
-// Only one instance of DatabaseManager per FlightManager instance
-
 public final class DatabaseManager {
   public final String DBURL;
   public final String USERNAME;
   public final String PASSWORD;
 
   private Connection dbConnect;
-  private ResultSet results; // don't need to keep redeclaring for results.
+  private ResultSet results;
 
   private static DatabaseManager onlyInstance;
 
   private DatabaseManager() {
-
     this.DBURL = "jdbc:mysql://localhost:3306/FLIGHTMANAGER";
     this.USERNAME = "root";
-    this.PASSWORD = "password";
+    this.PASSWORD = "240670";
   }
 
   public static DatabaseManager getInstance() {
@@ -42,11 +38,6 @@ public final class DatabaseManager {
     return this.USERNAME;
   }
 
-  // STATEMENT METHODS, POSSIBLE FACADE TO "DATABASE" SUBSYSTEM
-  // MAY MOVE initializeConnection() to subsystem.
-  // Alternatively, facade that has DatabaseManager as a subsystem
-  // simplified controls in parent controller for certain actions
-
   public ArrayList<String> selectPublicUserInfo() {
     ArrayList<String> info = new ArrayList<>();
 
@@ -57,6 +48,7 @@ public final class DatabaseManager {
       while (results.next()) {
         String userName = results.getString("UserName");
         String userRole = results.getString("Role");
+
         info.add(userName);
         info.add(userRole);
       }
@@ -92,6 +84,7 @@ public final class DatabaseManager {
     } catch (SQLException ex) {
       ex.printStackTrace();
     }
+
     return info;
   }
 
@@ -126,29 +119,28 @@ public final class DatabaseManager {
     } catch (SQLException ex) {
       ex.printStackTrace();
     }
+
     return info;
   }
 
   public void insertNewUser(
       String userName, String passWord, String userRole,
-      String realName, String phoneNumber, String address) {
+      String realName, String phoneNumber, String address)
+      throws SQLException {
 
-    try {
-      // INFO VALIDATION CALL ON THIS LINE
+    String query = "INSERT INTO USER_INFO "
+        + "(UserName, PassWord, Role, Name, Phone, Address) "
+        + "VALUES (?, ?, ?, ?, ?, ?)";
 
-      String query = "INSERT INTO USER_INFO (UserName, PassWord, Role, Name, Phone, Address) VALUES (?, ?, ?, ?, ?, ?)";
-      PreparedStatement myStmt = dbConnect.prepareStatement(query);
-
+    try (PreparedStatement myStmt = dbConnect.prepareStatement(query)) {
       myStmt.setString(1, userName);
       myStmt.setString(2, passWord);
       myStmt.setString(3, userRole);
       myStmt.setString(4, realName);
       myStmt.setString(5, phoneNumber);
       myStmt.setString(6, address);
-      myStmt.execute();
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
+
+      myStmt.executeUpdate();
     }
   }
 
@@ -158,9 +150,11 @@ public final class DatabaseManager {
       String airline, String flightPrice) {
 
     try {
-      // INFO VALIDATION CALL ON THIS LINE
+      String query = "INSERT INTO FLIGHT_LISTINGS "
+          + "(FlightID, Destination, DepartureDate, DepartureTime, "
+          + "Duration, ArrivalTime, Airline, Price) "
+          + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
-      String query = "INSERT INTO FLIGHT_LISTINGS (FlightID, Destination, DepartureDate, DepartureTime, Duration, ArrivalTime, Airline, Price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
       PreparedStatement myStmt = dbConnect.prepareStatement(query);
 
       myStmt.setString(1, flightID);
@@ -179,4 +173,30 @@ public final class DatabaseManager {
     }
   }
 
+  // Returns the role if valid, or null if invalid.
+  public String validateLogin(String userName, String passWord) {
+    try {
+      String query = "SELECT Role FROM USER_INFO "
+          + "WHERE UserName = ? AND PassWord = ?";
+
+      PreparedStatement myStmt = dbConnect.prepareStatement(query);
+      myStmt.setString(1, userName);
+      myStmt.setString(2, passWord);
+
+      ResultSet rs = myStmt.executeQuery();
+
+      if (rs.next()) {
+        String role = rs.getString("Role");
+        myStmt.close();
+        return role;
+      }
+
+      myStmt.close();
+    } catch (SQLException ex) {
+      ex.printStackTrace();
+    }
+  }
+
+    return null;
+  }
 }
