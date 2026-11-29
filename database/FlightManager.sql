@@ -35,12 +35,17 @@ CREATE TABLE USER_INFO (
   foreign key (Role) references USER_ROLES(RName)
 );
 
-INSERT INTO USER_INFO (UserName, PassWord, Role, Name, Email, Phone, Address)
+INSERT INTO USER_INFO
+(UserName, PassWord, Role, Name, Email, Phone, Address)
 VALUES
-('John316', 'VerryBerry@32', 'Member', 'John Doe', 'jd32@gmail.com', '909-293-4486', '28 Grove St. LA'),
-('ironMaiden', 'fearoftheDARK99', 'Member', 'Bruce Dickinson', 'bruce.dickinson@gmail.com', '909-495-6664', '486 Rolling Gr. LN'),
-('MalcolmToddHobert', 'YouOweMe24', 'Administrator', 'Malcolm Todd', 'malcolm.t@gmail.com', '212-800-1856', '800 Lones Way LA');
+('John316', 'VerryBerry@32', 'Member', 'John Doe',
+ 'jd32@gmail.com', '909-293-4486', '28 Grove St. LA'),
 
+('ironMaiden', 'fearoftheDARK99', 'Member', 'Bruce Dickinson',
+ 'bruce.dickinson@gmail.com', '909-495-6664', '486 Rolling Gr. LN'),
+
+('MalcolmToddHobert', 'YouOweMe24', 'Administrator', 'Malcolm Todd',
+ 'malcolm.t@gmail.com', '212-800-1856', '800 Lones Way LA');
 DROP TABLE IF EXISTS FLIGHT_LISTINGS;
 CREATE TABLE FLIGHT_LISTINGS (
   FlightID        varchar(12) not null,   -- 'PRYYMMDDHHMM' province/state, departure date and time, 12 characters total
