@@ -13,7 +13,7 @@ public class LoginPanel extends Panel {
         add(new Label("Flight Manager — Login"), BorderLayout.NORTH);
 
         Panel labels = new Panel(new GridLayout(2, 1, 0, 8));
-        labels.add(new Label("Username"));
+        labels.add(new Label("Email"));
         labels.add(new Label("Password"));
 
         Panel inputs = new Panel(new GridLayout(2, 1, 0, 8));
@@ -54,7 +54,7 @@ public class LoginPanel extends Panel {
             String role = loginManager.validateLogin(userName, passWord);
 
             if (role == null) {
-                status.setText("Invalid username or password.");
+                status.setText("Invalid email or password.");
                 passwordField.setText("");
                 return;
             }
