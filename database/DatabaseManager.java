@@ -2,23 +2,20 @@ import java.sql.*;
 import java.util.ArrayList;
 
 // Singleton
-// Only one instance of DatabaseManager per FlightManager instance
-
 public final class DatabaseManager {
   public final String DBURL;
   public final String USERNAME;
   public final String PASSWORD;
 
   private Connection dbConnect;
-  private ResultSet results; // don't need to keep redeclaring for results.
+  private ResultSet results;
 
   private static DatabaseManager onlyInstance;
 
   private DatabaseManager() {
-
     this.DBURL = "jdbc:mysql://localhost:3306/FLIGHTMANAGER";
     this.USERNAME = "root";
-    this.PASSWORD = "240670";
+    this.PASSWORD = "填你本机的MySQL密码";
   }
 
   public static DatabaseManager getInstance() {
@@ -41,11 +38,6 @@ public final class DatabaseManager {
     return this.USERNAME;
   }
 
-  // STATEMENT METHODS, POSSIBLE FACADE TO "DATABASE" SUBSYSTEM
-  // MAY MOVE initializeConnection() to subsystem.
-  // Alternatively, facade that has DatabaseManager as a subsystem
-  // simplified controls in parent controller for certain actions
-
   public ArrayList<String> selectPublicUserInfo() {
     ArrayList<String> info = new ArrayList<>();
 
@@ -56,6 +48,7 @@ public final class DatabaseManager {
       while (results.next()) {
         String userName = results.getString("UserName");
         String userRole = results.getString("Role");
+
         info.add(userName);
         info.add(userRole);
       }
@@ -91,6 +84,7 @@ public final class DatabaseManager {
     } catch (SQLException ex) {
       ex.printStackTrace();
     }
+
     return info;
   }
 
@@ -125,6 +119,7 @@ public final class DatabaseManager {
     } catch (SQLException ex) {
       ex.printStackTrace();
     }
+
     return info;
   }
 
@@ -155,9 +150,11 @@ public final class DatabaseManager {
       String airline, String flightPrice) {
 
     try {
-      // INFO VALIDATION CALL ON THIS LINE
+      String query = "INSERT INTO FLIGHT_LISTINGS "
+          + "(FlightID, Destination, DepartureDate, DepartureTime, "
+          + "Duration, ArrivalTime, Airline, Price) "
+          + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
-      String query = "INSERT INTO FLIGHT_LISTINGS (FlightID, Destination, DepartureDate, DepartureTime, Duration, ArrivalTime, Airline, Price) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
       PreparedStatement myStmt = dbConnect.prepareStatement(query);
 
       myStmt.setString(1, flightID);
@@ -176,11 +173,12 @@ public final class DatabaseManager {
     }
   }
 
-  // Returns the role ("Member", "Administrator", "Guest") if valid, or null if
-  // invalid
+  // Returns the role if valid, or null if invalid.
   public String validateLogin(String userName, String passWord) {
     try {
-      String query = "SELECT Role FROM USER_INFO WHERE UserName = ? AND PassWord = ?";
+      String query = "SELECT Role FROM USER_INFO "
+          + "WHERE UserName = ? AND PassWord = ?";
+
       PreparedStatement myStmt = dbConnect.prepareStatement(query);
       myStmt.setString(1, userName);
       myStmt.setString(2, passWord);
@@ -190,13 +188,14 @@ public final class DatabaseManager {
       if (rs.next()) {
         String role = rs.getString("Role");
         myStmt.close();
-        return role; // login success, return the role
+        return role;
       }
-      myStmt.close();
 
+      myStmt.close();
     } catch (SQLException ex) {
       ex.printStackTrace();
     }
-    return null; // login failed
+
+    return null;
   }
 }
