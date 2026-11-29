@@ -1,21 +1,20 @@
 import java.sql.*;
 import java.util.ArrayList;
 
-//singleton
+// singleton
 public final class DatabaseManager {
   public final String DBURL;
   public final String USERNAME;
   public final String PASSWORD;
 
   private Connection dbConnect;
-  private ResultSet results;
 
   private static DatabaseManager onlyInstance;
 
   private DatabaseManager() {
     this.DBURL = "jdbc:mysql://localhost:3306/FLIGHTMANAGER";
     this.USERNAME = "root";
-    this.PASSWORD = "240670";
+    this.PASSWORD = "填你本机原来的MySQL密码";
   }
 
   public static DatabaseManager getInstance() {
@@ -43,7 +42,7 @@ public final class DatabaseManager {
 
     try {
       Statement myStmt = dbConnect.createStatement();
-      results = myStmt.executeQuery("SELECT * FROM USER_INFO");
+      ResultSet results = myStmt.executeQuery("SELECT * FROM USER_INFO");
 
       while (results.next()) {
         String userName = results.getString("UserName");
@@ -66,16 +65,18 @@ public final class DatabaseManager {
 
     try {
       Statement myStmt = dbConnect.createStatement();
-      results = myStmt.executeQuery("SELECT * FROM USER_INFO");
+      ResultSet results = myStmt.executeQuery("SELECT * FROM USER_INFO");
 
       while (results.next()) {
         String passWord = results.getString("PassWord");
         String realName = results.getString("Name");
+        String email = results.getString("Email");
         String phoneNumber = results.getString("Phone");
         String address = results.getString("Address");
 
         info.add(passWord);
         info.add(realName);
+        info.add(email);
         info.add(phoneNumber);
         info.add(address);
       }
@@ -93,7 +94,7 @@ public final class DatabaseManager {
 
     try {
       Statement myStmt = dbConnect.createStatement();
-      results = myStmt.executeQuery("SELECT * FROM FLIGHT_LISTINGS");
+      ResultSet results = myStmt.executeQuery("SELECT * FROM FLIGHT_LISTINGS");
 
       while (results.next()) {
         String flightID = results.getString("FlightID");
@@ -123,21 +124,33 @@ public final class DatabaseManager {
     return info;
   }
 
+  // Six parameters: registration uses email as the username.
   public void insertNewUser(
       String email, String passWord, String userRole,
       String realName, String phoneNumber, String address)
       throws SQLException {
 
+    insertNewUser(
+        email, passWord, userRole,
+        realName, email, phoneNumber, address);
+  }
+
+  // Seven parameters: keeps the existing team interface.
+  public void insertNewUser(
+      String userName, String passWord, String userRole,
+      String realName, String email, String phoneNumber,
+      String address) throws SQLException {
+
     String query = "INSERT INTO USER_INFO "
-        + "(UserName, PassWord, Role, Name, email, Phone, Address) "
+        + "(UserName, PassWord, Role, Name, Email, Phone, Address) "
         + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
     try (PreparedStatement myStmt = dbConnect.prepareStatement(query)) {
-      myStmt.setString(1, email); // userName database name, here call email
+      myStmt.setString(1, userName);
       myStmt.setString(2, passWord);
       myStmt.setString(3, userRole);
       myStmt.setString(4, realName);
-      myStmt.setString(5, email); // email
+      myStmt.setString(5, email);
       myStmt.setString(6, phoneNumber);
       myStmt.setString(7, address);
 
@@ -174,11 +187,95 @@ public final class DatabaseManager {
     }
   }
 
-  // returns the role if valid, or null if invalid.
+  // Identifies the account by oldEmail.
+  public void editUser(
+      String oldEmail, String newUserName, String newPassWord,
+      String newRealName, String newEmail, String newPhoneNumber,
+      String newAddress) {
+
+    try {
+      String query = "UPDATE USER_INFO "
+          + "SET UserName = ?, PassWord = ?, Name = ?, "
+          + "Email = ?, Phone = ?, Address = ? WHERE Email = ?";
+
+      PreparedStatement myStmt = dbConnect.prepareStatement(query);
+
+      myStmt.setString(1, newUserName);
+      myStmt.setString(2, newPassWord);
+      myStmt.setString(3, newRealName);
+      myStmt.setString(4, newEmail);
+      myStmt.setString(5, newPhoneNumber);
+      myStmt.setString(6, newAddress);
+      myStmt.setString(7, oldEmail);
+
+      myStmt.executeUpdate();
+      myStmt.close();
+    } catch (SQLException ex) {
+      ex.printStackTrace();
+    }
+  }
+
+  // Changes flight details without changing FlightID.
+  public void editFlight(
+      String flightId, String newDestination, String newDepartureDate,
+      String newDepartureTime, String newDuration, String newArrivalTime,
+      String newAirline, String newPrice) {
+
+    try {
+      String query = "UPDATE FLIGHT_LISTINGS "
+          + "SET Destination = ?, DepartureDate = ?, DepartureTime = ?, "
+          + "Duration = ?, ArrivalTime = ?, Airline = ?, Price = ? "
+          + "WHERE FlightID = ?";
+
+      PreparedStatement myStmt = dbConnect.prepareStatement(query);
+
+      myStmt.setString(1, newDestination);
+      myStmt.setString(2, newDepartureDate);
+      myStmt.setString(3, newDepartureTime);
+      myStmt.setString(4, newDuration);
+      myStmt.setString(5, newArrivalTime);
+      myStmt.setString(6, newAirline);
+      myStmt.setString(7, newPrice);
+      myStmt.setString(8, flightId);
+
+      myStmt.executeUpdate();
+      myStmt.close();
+    } catch (SQLException ex) {
+      ex.printStackTrace();
+    }
+  }
+
+  public void deleteUser(String email) {
+    try {
+      String query = "DELETE FROM USER_INFO WHERE Email = ?";
+      PreparedStatement myStmt = dbConnect.prepareStatement(query);
+
+      myStmt.setString(1, email);
+      myStmt.execute();
+      myStmt.close();
+    } catch (SQLException ex) {
+      ex.printStackTrace();
+    }
+  }
+
+  public void deleteFlight(String flightId) {
+    try {
+      String query = "DELETE FROM FLIGHT_LISTINGS WHERE FlightID = ?";
+      PreparedStatement myStmt = dbConnect.prepareStatement(query);
+
+      myStmt.setString(1, flightId);
+      myStmt.execute();
+      myStmt.close();
+    } catch (SQLException ex) {
+      ex.printStackTrace();
+    }
+  }
+
+  // Returns the role if valid, or null if invalid.
   public String validateLogin(String email, String passWord) {
     try {
       String query = "SELECT Role FROM USER_INFO "
-          + "WHERE email = ? AND PassWord = ?";
+          + "WHERE Email = ? AND PassWord = ?";
 
       PreparedStatement myStmt = dbConnect.prepareStatement(query);
       myStmt.setString(1, email);
@@ -200,7 +297,7 @@ public final class DatabaseManager {
     return null;
   }
 
-  // load this person profile.
+  // Load this person's profile.
   public String[] loadUserProfile(String email) throws SQLException {
     String query = "SELECT Name, Email, Phone FROM USER_INFO WHERE Email = ?";
 
@@ -223,7 +320,7 @@ public final class DatabaseManager {
     return null;
   }
 
-  // update profile but not for the role or password
+  // Update profile without changing role or password.
   public boolean updateUserProfile(
       String oldEmail, String name, String email, String phone)
       throws SQLException {

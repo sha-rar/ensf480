@@ -30,7 +30,7 @@ CREATE TABLE USER_INFO (
   Email         varchar(255) not null unique,
   Phone         char(12),
   Address       varchar(25),
-  primary key (UserName),
+  primary key (Email),
   foreign key (Role) references USER_ROLES(RName)
 );
 
