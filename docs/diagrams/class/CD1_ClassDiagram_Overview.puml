@@ -1,0 +1,82 @@
+@startuml CD1_ClassDiagram_Overview
+title Class Diagram - Overview (classes, relationships, multiplicities, stereotypes)
+
+hide members
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 60
+skinparam ranksep 70
+
+  class LoginPanel <<boundary>>
+  class RegistrationPanel <<boundary>>
+  interface "RegistrationPanel.AccountCreator" as AccountCreator <<interface>>
+  class AdminDashboardPanel <<boundary>>
+  class CustomerDashboardPanel <<boundary>>
+  class CustomerPanel <<boundary>>
+  class PaymentPanel <<boundary>>
+  class PromotionPanel <<boundary>>
+
+  class Main <<control>>
+  class LoginManager <<control>>
+  class CustomerManager <<control>>
+  class PaymentManager <<control>>
+  class PromotionManager <<control>>
+
+  interface PaymentStrategy <<interface>>
+  class CreditCardPayment 
+  class DebitCardPayment 
+  class CashPayment 
+
+  interface PromotionObserver <<interface>>
+  interface BookingPaymentAccess <<interface>>
+
+  class Customer <<entity>>
+  class Payment <<entity>>
+
+  class DatabaseManager <<control>> <<singleton>>
+
+' ---------- Main (application controller) ----------
+Main "1" --> "1" LoginManager
+Main "1" --> "1" PromotionManager
+Main "1" --> "0..1" CustomerDashboardPanel : customerDashboard
+Main ..> LoginPanel : <<create>>
+Main ..> AdminDashboardPanel : <<create>>
+Main ..> PromotionPanel : <<create>>
+Main ..> DatabaseManager : getInstance()
+
+' ---------- Login ----------
+LoginPanel ..> LoginManager
+LoginManager "1" --> "1" DatabaseManager : db
+
+' ---------- Singleton ----------
+DatabaseManager "1" --> "1" DatabaseManager : onlyInstance
+
+' ---------- Observer ----------
+PromotionManager "1" o--> "0..*" PromotionObserver : observers
+CustomerDashboardPanel ..|> PromotionObserver
+PromotionPanel ..> PromotionManager
+
+' ---------- Strategy ----------
+PaymentManager "1" --> "0..1" PaymentStrategy : paymentStrategy
+CreditCardPayment ..|> PaymentStrategy
+DebitCardPayment ..|> PaymentStrategy
+CashPayment ..|> PaymentStrategy
+
+' ---------- Payment ----------
+PaymentPanel ..> PaymentManager
+PaymentPanel ..> PaymentStrategy : createStrategy()
+PaymentPanel ..> Customer
+PaymentPanel ..> BookingPaymentAccess
+PaymentManager "1" o--> "0..*" Payment : payments
+PaymentManager ..> Customer
+PaymentManager ..> BookingPaymentAccess
+BookingPaymentAccess ..> Payment
+
+' ---------- Customer management ----------
+CustomerManager "1" o--> "0..*" Customer : customers
+CustomerPanel ..> CustomerManager
+CustomerPanel ..> Customer
+RegistrationPanel ..> CustomerManager
+RegistrationPanel +-- AccountCreator
+
+@enduml

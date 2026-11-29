@@ -1,0 +1,99 @@
+@startuml SD2_MakePayment
+title Sequence Diagram 2 - Make Payment
+
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Customer" as User
+boundary ":PaymentPanel" as PP
+control ":PaymentManager" as PM
+participant "strategy :\nPaymentStrategy\n<<interface>>" as S
+entity "customer :\nCustomer" as C
+entity "booking :\nBookingPaymentAccess\n<<interface>>" as B
+entity ":Payment" as P
+
+== Show amount due ==
+PP -> B : getBookingId()
+activate B
+B --> PP : bookingId
+deactivate B
+PP -> B : getAmountDue()
+activate B
+B --> PP : amountDue
+deactivate B
+PP -> PP : show booking and amount due
+
+== Pay ==
+User -> PP : choose payment method\nclick "Confirm Payment"
+activate PP
+
+PP -> PP : createStrategy(method.getSelectedItem())
+create S
+PP -> S : new CreditCardPayment() /\nnew DebitCardPayment() /\nnew CashPayment()
+note right of S
+  Strategy pattern:
+  PaymentManager (context) only
+  sees the PaymentStrategy
+  interface, not the concrete class.
+end note
+
+PP -> PM : setPaymentStrategy(strategy)
+PP -> PM : processPayment(customer, booking)
+activate PM
+
+PM -> B : getCustomerId()
+activate B
+B --> PM : customerId
+deactivate B
+PM -> C : getCustomerId()
+activate C
+C --> PM : customerId
+deactivate C
+PM -> B : isAwaitingPayment()
+activate B
+B --> PM : true / false
+deactivate B
+PM -> B : getAmountDue()
+activate B
+B --> PM : amount
+deactivate B
+
+alt customer or booking is null, not the customer's booking,\nnot awaiting payment, no strategy, or amount < 0
+    PM --> PP : throw IllegalArgumentException(message)
+    PP -> PP : show error message
+else checks pass
+    PM -> S : pay(amount)
+    activate S
+    note right of S
+      Credit/Debit card: 20% simulated decline
+      Cash: always succeeds
+    end note
+    S --> PM : true / false
+    deactivate S
+
+    alt payment declined
+        PM --> PP : false
+        PP -> PP : show "Payment failed. Please try again."
+    else payment approved
+        PM -> S : getMethodName()
+        activate S
+        S --> PM : methodName
+        deactivate S
+        create P
+        PM -> P : new Payment(0, bookingId, customerId, amount, methodName)
+        PM -> B : savePaymentAndConfirmBooking(payment)
+        activate B
+        B --> PM : paymentId
+        deactivate B
+        PM -> P : setPaymentId(paymentId)
+        PM -> PM : add payment to payment history
+        PM --> PP : true
+        PP -> PP : disable buttons, show\n"Payment successful! Your booking is confirmed."
+    end
+end
+deactivate PM
+deactivate PP
+
+@enduml
