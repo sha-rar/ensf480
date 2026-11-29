@@ -4,9 +4,14 @@ public class PaymentPanel extends Panel {
     private Choice method = new Choice();
     private Label status = new Label(" ");
 
-    // Open this panel after the flight and seat have been selected.
     public PaymentPanel(PaymentManager manager, Customer customer,
             BookingPaymentAccess booking,
+            Runnable onSuccess, Runnable onCancel) {
+        this(manager, customer, booking, null, onSuccess, onCancel);
+    }
+
+    public PaymentPanel(PaymentManager manager, Customer customer,
+            BookingPaymentAccess booking, FlightDetails flight,
             Runnable onSuccess, Runnable onCancel) {
 
         setLayout(new BorderLayout(10, 12));
@@ -19,6 +24,7 @@ public class PaymentPanel extends Panel {
         if (booking != null) {
             details.setText(
                     "Booking: " + booking.getBookingId()
+                            + (flight == null ? "" : "\n" + flight.itinerary())
                             + "\nAmount due: CAD "
                             + String.format("%.2f", booking.getAmountDue()));
         }
@@ -37,7 +43,7 @@ public class PaymentPanel extends Panel {
         add(center, BorderLayout.CENTER);
 
         Button pay = new Button("Confirm Payment");
-        Button cancel = new Button("Cancel");
+        Button cancel = new Button(flight == null ? "Cancel" : "Back to Bookings");
 
         Panel buttons = new Panel(new FlowLayout(FlowLayout.LEFT));
         buttons.add(pay);
@@ -61,7 +67,7 @@ public class PaymentPanel extends Panel {
                 manager.setPaymentStrategy(
                         createStrategy(method.getSelectedItem()));
                 success = manager.processPayment(customer, booking);
-            } catch (IllegalArgumentException exception) {
+            } catch (IllegalArgumentException | IllegalStateException exception) {
                 status.setText(exception.getMessage());
                 return;
             } catch (Exception exception) {

@@ -1,10 +1,8 @@
+import java.sql.SQLException;
+
 // Strategy pattern: PaymentManager is the context. It doesn't know how each
 // payment method works; it just calls pay() on whichever strategy is set.
 public class PaymentManager {
-
-    // temp here remove when connect to SQL thsi is for save payment history
-    private Payment[] payments = new Payment[100];
-    private int paymentCount = 0;
 
     private PaymentStrategy paymentStrategy;
 
@@ -52,14 +50,6 @@ public class PaymentManager {
             throw new IllegalArgumentException(
                     "The payment amount is invalid.");
         }
-        // this is just checking if the payment array storge for history payment is full
-        // or not
-        // could remove when connect to data base
-        if (paymentCount >= payments.length) {
-            throw new IllegalArgumentException(
-                    "Payment history is full.");
-        }
-
         // Delegate to the selected strategy (cards may be declined, cash always succeeds)
         if (!paymentStrategy.pay(amount)) {
             return false;
@@ -73,38 +63,12 @@ public class PaymentManager {
                 paymentStrategy.getMethodName());
 
         // Save payment and confirm the booking.
-        int paymentId = booking.savePaymentAndConfirmBooking(payment);
-        payment.setPaymentId(paymentId);
-
-        payments[paymentCount] = payment;
-        paymentCount++;
+        booking.savePaymentAndConfirmBooking(payment);
 
         return true;
     }
 
-    // this is for the backend people use the customerID to pull out all his patment
-    // history
-    public Payment[] getPaymentsForCustomer(int customerId) {
-        int count = 0;
-
-        // Count this customer's payments.
-        for (int i = 0; i < paymentCount; i++) {
-            if (payments[i].getCustomerId() == customerId) {
-                count++;
-            }
-        }
-
-        Payment[] result = new Payment[count];
-        int index = 0;
-
-        // Copy this customer's payments into the result.
-        for (int i = 0; i < paymentCount; i++) {
-            if (payments[i].getCustomerId() == customerId) {
-                result[index] = payments[i];
-                index++;
-            }
-        }
-
-        return result;
+    public Payment[] getPaymentsForCustomer(int customerId) throws SQLException {
+        return DatabaseManager.getInstance().payments().history(customerId).toArray(Payment[]::new);
     }
 }

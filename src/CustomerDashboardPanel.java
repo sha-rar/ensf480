@@ -6,6 +6,9 @@ public class CustomerDashboardPanel extends Panel implements PromotionObserver {
     private Label promoBanner = new Label(" ");
 
     public CustomerDashboardPanel(String userName,
+            boolean canBook,
+            Runnable onBrowseFlights,
+            Runnable onViewBookings,
             Runnable onViewProfile,
             Runnable onViewPromotions,
             Runnable onLogout) {
@@ -28,6 +31,14 @@ public class CustomerDashboardPanel extends Panel implements PromotionObserver {
         Button logoutButton = new Button("Logout");
 
         Panel buttons = new Panel(new FlowLayout(FlowLayout.LEFT));
+        if (canBook) {
+            Button browseFlights = new Button("Browse Flights");
+            Button viewBookings = new Button("My Bookings");
+            browseFlights.addActionListener(event -> onBrowseFlights.run());
+            viewBookings.addActionListener(event -> onViewBookings.run());
+            buttons.add(browseFlights);
+            buttons.add(viewBookings);
+        }
         buttons.add(profileButton);
         buttons.add(promotionsButton);
         buttons.add(logoutButton);

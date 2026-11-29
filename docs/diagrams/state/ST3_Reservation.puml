@@ -1,0 +1,17 @@
+@startuml ST3_Reservation
+title D7 - Reservation
+hide empty description
+
+[*] --> AwaitingPayment : create [bookable flight] / quote fare
+AwaitingPayment : failed payment / preserve booking
+AwaitingPayment : change flight [bookable] / quote new fare
+AwaitingPayment --> Confirmed : payment committed [seat available]
+AwaitingPayment --> Cancelled : cancel or flight archived
+Confirmed : change flight [before departure, seat available, same fare]
+Confirmed --> Cancelled : cancel [before departure] / release seat
+Cancelled --> [*]
+note right of Cancelled
+  Booking and payment records
+  remain available in history.
+end note
+@enduml

@@ -22,6 +22,10 @@ The Flight Reservation Application is a standalone, single-user Java desktop app
 | Flight Agent | Manage customer profiles, modify reservations, and view flight schedules. |
 | System Administrator | Add, update, or remove flights and manage routes, aircraft, and schedules. |
 
+### Customer bookings
+
+Sign in as a customer and open **Browse Flights** to search, view flight details, and book a seat. **My Bookings** shows your booking history and lets you pay for a pending booking, change its flight, or cancel it. Leaving checkout keeps the booking pending so you can pay later.
+
 ## Requirements
 
 - Search by origin, destination, date, and airline. Display seat availability, flight times, and prices.
@@ -42,7 +46,9 @@ The Flight Reservation Application is a standalone, single-user Java desktop app
 
 ### Design document
 
-- TBA
+- [Administrator flight scenarios](docs/design/admin-flight-scenarios.html)
+- State transition diagrams for the [system](docs/diagrams/state/images/ST1_System.png), [payment](docs/diagrams/state/images/ST2_Payment.png), [reservation](docs/diagrams/state/images/ST3_Reservation.png), and [flight](docs/diagrams/state/images/ST4_Flight.png)
+- [Package diagram](docs/diagrams/package/images/PKG1_SystemPackages.png) and [class table](docs/diagrams/package/PackageClasses.md)
 
 ## Repository and Setup
 

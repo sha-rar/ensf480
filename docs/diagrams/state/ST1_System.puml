@@ -1,0 +1,58 @@
+@startuml ST1_System
+title D7 - Flight Reservation System
+hide empty description
+
+[*] --> Starting
+Starting --> Running : database ready
+Starting --> [*] : database unavailable / report failure
+Running --> [*] : close application
+
+state Running {
+  [*] --> SignedOut
+  SignedOut : invalid login / show error
+  SignedOut --> Registering : Create Account
+  Registering : registration fails / show error
+  Registering --> SignedOut : registered or cancelled
+  SignedOut --> Administrator : admin login
+  SignedOut --> Customer : customer login
+  SignedOut --> FlightAgent : agent login
+
+  state Administrator {
+    [*] --> ManagingFlights
+    ManagingFlights : add, update, remove, or refresh
+  }
+
+  state Customer {
+    [*] --> CustomerHome
+    CustomerHome --> Profile : profile
+    CustomerHome --> Promotions : promotions
+    CustomerHome --> SearchingFlights : flight search
+    CustomerHome --> BookingHistory : history
+    SearchingFlights --> AwaitingPayment : book a flight
+    AwaitingPayment --> BookingHistory : payment committed
+    AwaitingPayment --> SearchingFlights : back
+    BookingHistory : cancel or change booking
+    BookingHistory --> CustomerHome : back
+    SearchingFlights --> CustomerHome : back
+    Profile --> CustomerHome : back
+    Promotions --> CustomerHome : back
+  }
+
+  state FlightAgent {
+    [*] --> AgentHome
+    AgentHome --> CustomerRecords : customers
+    AgentHome --> FlightSchedule : schedule
+    CustomerRecords : assist with reservation
+    CustomerRecords --> AgentHome : back
+    FlightSchedule --> AgentHome : back
+  }
+
+  Administrator --> SignedOut : logout
+  Customer --> SignedOut : logout or delete profile
+  FlightAgent --> SignedOut : logout
+}
+
+legend bottom
+Customer booking screens and flight-agent workflows are part of the integrated system design.
+endlegend
+@enduml

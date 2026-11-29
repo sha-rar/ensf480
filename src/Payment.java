@@ -10,12 +10,17 @@ public class Payment {
 
     public Payment(int paymentId, String bookingId, int customerId,
             double amount, String method) {
+        this(paymentId, bookingId, customerId, amount, method, LocalDateTime.now());
+    }
+
+    Payment(int paymentId, String bookingId, int customerId, double amount,
+            String method, LocalDateTime paymentTime) {
         this.paymentId = paymentId;
         this.bookingId = bookingId;
         this.customerId = customerId;
         this.amount = amount;
         this.method = method;
-        this.paymentTime = LocalDateTime.now();
+        this.paymentTime = paymentTime;
     }
 
     public int getPaymentId() {

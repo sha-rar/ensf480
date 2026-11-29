@@ -1,41 +1,49 @@
 import java.awt.*;
-import java.awt.event.*;
-import java.sql.SQLException;
+import javax.swing.JOptionPane;
 
 public class CustomerPanel extends Panel {
 
-    private TextField nameField = new TextField(25);
-    private TextField emailField = new TextField(25);
-    private TextField phoneField = new TextField(25);
+    private TextField nameField = new TextField();
+    private TextField emailField = new TextField();
+    private TextField phoneField = new TextField();
 
     private Label status = new Label(" ");
 
-    public CustomerPanel(String currentEmail,
+    public CustomerPanel(CustomerManager manager,
+            Customer customer,
             Runnable back,
-            Runnable onDeleted,
-            Runnable onEmailChanged) {
+            Runnable onDeleted) {
+        this(manager, customer, back, onDeleted, () -> {});
+    }
+
+    public CustomerPanel(CustomerManager manager, Customer customer, Runnable back,
+            Runnable onDeleted, Runnable onEmailChanged) {
 
         setLayout(new BorderLayout(10, 12));
 
         add(new Label("My Profile"), BorderLayout.NORTH);
 
         Panel fields = new Panel(new GridLayout(3, 2, 8, 8));
+
         fields.add(new Label("Full name"));
         fields.add(nameField);
+
         fields.add(new Label("Email"));
         fields.add(emailField);
+
         fields.add(new Label("Phone (optional)"));
         fields.add(phoneField);
 
-        Panel center = new Panel(new GridBagLayout());
-        center.add(fields);
+        Panel center = new Panel(new BorderLayout());
+        center.add(fields, BorderLayout.NORTH);
+
         add(center, BorderLayout.CENTER);
 
         Button saveButton = new Button("Save Changes");
-        Button deleteButton = new Button("Delete Account");
+        Button deleteButton = new Button("Delete Profile");
         Button backButton = new Button("Back");
 
-        Panel buttons = new Panel(new FlowLayout());
+        Panel buttons = new Panel(new FlowLayout(FlowLayout.LEFT));
         buttons.add(saveButton);
         buttons.add(deleteButton);
         buttons.add(backButton);
@@ -43,134 +51,105 @@ public class CustomerPanel extends Panel {
         Panel bottom = new Panel(new BorderLayout());
         bottom.add(buttons, BorderLayout.NORTH);
         bottom.add(status, BorderLayout.SOUTH);
+
         add(bottom, BorderLayout.SOUTH);
 
-        DatabaseManager db = DatabaseManager.getInstance();
-        CustomerManager validator = new CustomerManager();
+        // Display the log-in customer's details.
+        if (customer == null) {
+            nameField.setEditable(false);
+            emailField.setEditable(false);
+            phoneField.setEditable(false);
 
-        // Load this account from the database.
-        boolean loaded = false;
+            saveButton.setEnabled(false);
+            deleteButton.setEnabled(false);
 
-        try {
-            String[] profile = db.loadUserProfile(currentEmail);
-
-            if (profile == null) {
-                status.setText("We couldn't find your profile.");
-            } else {
-                nameField.setText(profile[0]);
-                emailField.setText(profile[1]);
-                phoneField.setText(profile[2]);
-                loaded = true;
-            }
-        } catch (SQLException exception) {
-            exception.printStackTrace();
-            status.setText("Couldn't load your profile.");
+            status.setText("Customer profile has not been loaded yet.");
+        } else {
+            nameField.setText(customer.getName());
+            emailField.setText(customer.getEmail());
+            phoneField.setText(customer.getPhone());
         }
 
-        nameField.setEditable(loaded);
-        emailField.setEditable(loaded);
-        phoneField.setEditable(loaded);
-        saveButton.setEnabled(loaded);
-        deleteButton.setEnabled(loaded);
-
         saveButton.addActionListener(event -> {
+            if (customer == null) {
+                return;
+            }
+
             String name = nameField.getText().trim();
             String email = emailField.getText().trim();
             String phone = phoneField.getText().trim();
 
-            if (!validator.validateCustomerDetails(name, email, phone)) {
-                status.setText("Please enter your name and a valid email.");
-                return;
-            }
-
-            if (name.length() > 30
-                    || email.length() > 255
-                    || phone.length() > 12) {
-                status.setText("Maximum lengths: name 30, email 255, phone 12.");
-                return;
-            }
-
             try {
-                boolean updated = db.updateUserProfile(
-                        currentEmail, name, email, phone);
+                boolean updated = manager.updateCustomer(
+                        customer.getCustomerId(),
+                        name,
+                        email,
+                        phone);
 
-                if (!updated) {
-                    status.setText("We couldn't find your profile.");
-                    return;
-                }
-
-                if (!email.equals(currentEmail)) {
-                    onEmailChanged.run();
-                    return;
-                }
-
-                status.setText("Your profile has been saved.");
-
-            } catch (SQLException exception) {
-                exception.printStackTrace();
-
-                if (exception.getErrorCode() == 1062) {
-                    status.setText("This email is already registered.");
+                if (updated) {
+                    boolean emailChanged = !email.equals(customer.getEmail());
+                    customer.updateDetails(name, email, phone);
+                    if (emailChanged) {
+                        onEmailChanged.run();
+                        return;
+                    }
+                    status.setText("Your profile has been updated.");
                 } else {
-                    status.setText("Couldn't save your changes.");
+                    status.setText("Sorry! We couldn't find your profile.");
                 }
+            } catch (IllegalArgumentException exception) {
+                status.setText(exception.getMessage());
+            } catch (Exception exception) {
+                status.setText(
+                        "We couldn't save your changes. Please try again.");
             }
         });
 
         deleteButton.addActionListener(event -> {
-            // Find the window containing this panel.
-            Container parent = getParent();
-
-            while (parent != null && !(parent instanceof Frame)) {
-                parent = parent.getParent();
+            if (customer == null) {
+                return;
+            }
+            int choice = JOptionPane.showConfirmDialog(this, "Delete your profile?", "Delete Profile",
+                    JOptionPane.OK_CANCEL_OPTION);
+            if (choice != JOptionPane.OK_OPTION) {
+                return;
             }
 
-            Frame owner = (Frame) parent;
-            Dialog confirm = new Dialog(owner, "Delete Account", true);
-            confirm.setLayout(new BorderLayout());
+            try {
+                boolean deleted = manager.removeCustomer(
+                        customer.getCustomerId());
 
-            confirm.add(
-                    new Label("Permanently delete your account?"),
-                    BorderLayout.CENTER);
-
-            Button delete = new Button("Delete");
-            Button cancel = new Button("Cancel");
-
-            Panel choices = new Panel(new FlowLayout());
-            choices.add(delete);
-            choices.add(cancel);
-            confirm.add(choices, BorderLayout.SOUTH);
-
-            cancel.addActionListener(action -> confirm.dispose());
-
-            delete.addActionListener(action -> {
-                try {
-                    boolean deleted = db.deleteUserProfile(currentEmail);
-                    confirm.dispose();
-
-                    if (deleted) {
-                        onDeleted.run();
-                    } else {
-                        status.setText("We couldn't find your profile.");
-                    }
-                } catch (SQLException exception) {
-                    exception.printStackTrace();
-                    confirm.dispose();
-                    status.setText("Couldn't delete your account.");
+                if (!deleted) {
+                    status.setText("Sorry! We couldn't find your profile.");
+                    return;
                 }
-            });
+            } catch (IllegalStateException exception) {
+                status.setText(exception.getMessage());
+                return;
+            } catch (Exception exception) {
+                status.setText(
+                        "We couldn't delete your profile. Please try again.");
+                return;
+            }
 
-            confirm.addWindowListener(new WindowAdapter() {
-                public void windowClosing(WindowEvent event) {
-                    confirm.dispose();
-                }
-            });
+            nameField.setText("");
+            emailField.setText("");
+            phoneField.setText("");
 
-            confirm.setSize(350, 150);
-            confirm.setLocationRelativeTo(owner);
-            confirm.setVisible(true);
+            nameField.setEditable(false);
+            emailField.setEditable(false);
+            phoneField.setEditable(false);
+
+            saveButton.setEnabled(false);
+            deleteButton.setEnabled(false);
+
+            // The main application clears the login session and returns to the login
+            // screen.
+            onDeleted.run();
         });
 
-        backButton.addActionListener(event -> back.run());
+        backButton.addActionListener(event -> {
+            back.run();
+        });
     }
 }

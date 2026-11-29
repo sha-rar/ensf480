@@ -2,6 +2,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import javax.swing.JOptionPane;
 
 public class Main {
 
@@ -9,6 +10,7 @@ public class Main {
     private static LoginManager loginManager;
     private static PromotionManager promotionManager;
     private static CustomerManager customerManager;
+    private static Customer currentCustomer;
 
     // The customer dashboard currently registered as a promotion observer
     private static CustomerDashboardPanel customerDashboard;
@@ -21,7 +23,7 @@ public class Main {
             db.initializeConnection();
         } catch (SQLException e) {
             System.err.println("Could not connect to MySQL: " + e.getMessage());
-            System.err.println("Make sure MySQL is running and database/FlightManager.sql has been run as root.");
+            System.err.println("Start MySQL and apply the database setup instructions in README.md.");
             System.exit(1);
         }
 
@@ -70,16 +72,7 @@ public class Main {
                 customerManager,
                 (name, email, phone, password) -> {
 
-                    // Match the current database column sizes.
-                    if (name.length() > 30 || email.length() > 30) {
-                        throw new IllegalArgumentException(
-                                "Name and email must be 30 characters or fewer.");
-                    }
-
-                    if (phone.length() > 12) {
-                        throw new IllegalArgumentException(
-                                "Phone must be 12 characters or fewer.");
-                    }
+                    CustomerManager.validateFieldLengths(name, email, phone);
 
                     if (password.length() > 60) {
                         throw new IllegalArgumentException(
@@ -118,6 +111,9 @@ public class Main {
     private static void showCustomerDashboard() {
         customerDashboard = new CustomerDashboardPanel(
                 loginManager.getCurrentUserName(),
+                loginManager.isMember(loginManager.getCurrentRole()),
+                () -> showFlightSearch(null),
+                () -> showBookings(" "),
                 Main::showProfile,
                 Main::showPromotions,
                 Main::logout);
@@ -131,11 +127,65 @@ public class Main {
     }
 
     private static void showProfile() {
+        Customer customer;
+        try {
+            customer = loadCurrentCustomer();
+        } catch (SQLException failure) {
+            JOptionPane.showMessageDialog(frame, "Could not load your profile. Please try again.");
+            return;
+        }
         showPanel(new CustomerPanel(
-                loginManager.getCurrentUserName(),
+                customerManager,
+                customer,
                 () -> showPanel(customerDashboard),
                 Main::logout,
                 Main::logout));
+    }
+
+    private static Customer loadCurrentCustomer() throws SQLException {
+        if (currentCustomer == null) {
+            currentCustomer = customerManager.getCustomerDetails(loginManager.getCurrentUserId());
+        }
+        return currentCustomer;
+    }
+
+    private static void showFlightSearch(Booking bookingToChange) {
+        DatabaseManager database = DatabaseManager.getInstance();
+        Runnable back = bookingToChange == null ? () -> showPanel(customerDashboard) : () -> showBookings(" ");
+        showPanel(new FlightSearchPanel(database.flights(), bookingToChange, flight -> {
+            int customerId = loginManager.getCurrentUserId();
+            if (bookingToChange == null) {
+                showPayment(database.bookings().createWithFlight(customerId, flight.key()));
+            } else {
+                database.bookings().changeFlight(bookingToChange.id(), customerId, flight.key());
+                showBookings("Flight changed.");
+            }
+        }, back));
+    }
+
+    private static void showBookings(String message) {
+        showPanel(new BookingHistoryPanel(DatabaseManager.getInstance().bookings(),
+                loginManager.getCurrentUserId(), message,
+                Main::showPayment,
+                Main::showFlightSearch,
+                () -> showPanel(customerDashboard)));
+    }
+
+    private static void showPayment(BookingDao.BookingDetails details) {
+        try {
+            Booking booking = details.booking();
+            Customer customer = loadCurrentCustomer();
+            if (customer == null) {
+                showBookings("Sign in with a customer account to pay for a booking.");
+                return;
+            }
+            BookingPaymentAccess payment = DatabaseManager.getInstance().bookings().paymentAccess(booking);
+            showPanel(new PaymentPanel(new PaymentManager(), customer, payment, details.flight(),
+                    () -> showBookings("Booking confirmed. Reference: " + booking.id()),
+                    () -> showBookings("Your booking is awaiting payment.")));
+        } catch (SQLException failure) {
+            showBookings("Could not open payment. Select Pay to try again.");
+        }
     }
 
     private static void showPromotions() {
@@ -145,6 +195,7 @@ public class Main {
     }
 
     private static void logout() {
+        currentCustomer = null;
         if (customerDashboard != null) {
             promotionManager.removeObserver(customerDashboard);
             customerDashboard = null;
