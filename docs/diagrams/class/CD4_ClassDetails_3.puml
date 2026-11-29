@@ -1,0 +1,136 @@
+@startuml CD4_ClassDetails_3
+title Flight - Main
+
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 40
+
+class Flight <<entity>> <<record>> {
+  - key : int
+  - details : FlightDetails
+  - availableSeats : int
+  - active : boolean
+  + toString() : String
+}
+
+class FlightDao <<control>> {
+  - {static} FIELDS : String {readOnly}
+  - {static} WITH_AVAILABILITY : String {readOnly}
+  - database : DatabaseManager
+  + listActive() : List<Flight>
+  + search(origin : String, destination : String, date : LocalDate, airline : String) : List<Flight>
+  + find(key : int) : Flight
+  ~ findByCode(code : String) : Flight
+  + insert(details : FlightDetails) : int
+  ~ insertLegacy(details : FlightDetails) : int
+  + update(key : int, details : FlightDetails) : boolean
+  ~ updateLegacy(key : int, details : FlightDetails) : boolean
+  + archive(key : int) : boolean
+  ~ {static} lockFlight(connection : Connection, key : int) : Flight
+  ~ {static} requireBookable(connection : Connection, flight : Flight) : void
+  - {static} confirmedCount(connection : Connection, key : int) : int
+  - {static} readFlights(statement : PreparedStatement) : List<Flight>
+  - {static} readFlight(result : ResultSet) : Flight
+  ~ {static} readDetails(result : ResultSet) : FlightDetails
+  - {static} bindDetails(statement : PreparedStatement, details : FlightDetails) : void
+  - {static} setOptionalText(statement : PreparedStatement, index : int, value : String) : void
+}
+
+class FlightDetails <<entity>> <<record>> {
+  - code : String
+  - origin : String
+  - destination : String
+  - departureDate : LocalDate
+  - departureTime : LocalTime
+  - duration : String
+  - arrivalTime : LocalTime
+  - airline : String
+  - price : BigDecimal
+  - seatCapacity : int
+  + departure() : LocalDateTime
+  + itinerary() : String
+  ~ validate() : void
+  - {static} validateText(value : String, field : String) : void
+}
+
+class FlightEditorDialog <<boundary>> {
+  - {static} field(parent : Panel, name : String, value : Object) : TextField
+}
+
+interface "FlightEditorDialog.SaveFlight" as SaveFlight <<interface>> {
+  + save(details : FlightDetails) : void
+}
+
+class FlightSearchPanel <<boundary>> {
+  - flights : FlightDao
+  - origin : TextField
+  - destination : TextField
+  - date : TextField
+  - airline : TextField
+  - results : java.awt.List
+  - details : TextArea
+  - status : Label
+  - selectFlight : Button
+  - bookingToChange : Booking
+  - matches : List<Flight>
+  - search() : void
+  - selectedFlight() : Flight
+  - showSelectedFlight() : void
+}
+
+interface "FlightSearchPanel.FlightSelection" as FlightSelection <<interface>> {
+  + select(flight : Flight) : void
+}
+
+class LoginManager <<control>> {
+  - users : UserDao
+  - currentUserName : String
+  - currentRole : String
+  - currentUserId : int
+  + validateLogin(userName : String, passWord : String) : String
+  + logout() : void
+  + isLoggedIn() : boolean
+  + isAdministrator(role : String) : boolean
+  + isMember(role : String) : boolean
+}
+
+class LoginPanel <<boundary>> {
+  - userNameField : TextField
+  - passwordField : TextField
+  - status : Label
+}
+
+class Main <<control>> {
+  - {static} frame : Frame
+  - {static} loginManager : LoginManager
+  - {static} promotionManager : PromotionManager
+  - {static} customerManager : CustomerManager
+  - {static} currentCustomer : Customer
+  - {static} customerDashboard : CustomerDashboardPanel
+  + {static} main(args : String[]) : void
+  - {static} showPanel(panel : Component) : void
+  - {static} showLogin() : void
+  - {static} showRegistration() : void
+  - {static} showAdminDashboard() : void
+  - {static} showCustomerDashboard() : void
+  - {static} showProfile() : void
+  - {static} loadCurrentCustomer() : Customer
+  - {static} showFlightSearch(bookingToChange : Booking) : void
+  - {static} showBookings(message : String) : void
+  - {static} showPayment(details : BookingDao.BookingDetails) : void
+  - {static} showPromotions() : void
+  - {static} logout() : void
+}
+
+' Layout only (no relationships): alphabetical, left to right, top to bottom
+Flight -[hidden]right- FlightDao
+FlightDao -[hidden]right- FlightDetails
+Flight -[hidden]down- FlightEditorDialog
+FlightEditorDialog -[hidden]right- SaveFlight
+FlightEditorDialog -[hidden]down- FlightSearchPanel
+FlightSearchPanel -[hidden]right- FlightSelection
+FlightSelection -[hidden]right- LoginManager
+FlightSearchPanel -[hidden]down- LoginPanel
+LoginPanel -[hidden]right- Main
+
+@enduml

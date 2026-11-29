@@ -1,5 +1,5 @@
-@startuml SD4_Logout
-title Sequence Diagram 4 - Logout
+@startuml SD5_Logout
+title Sequence Diagram 5 - Logout
 
 skinparam style strictuml
 skinparam sequenceMessageAlign center
@@ -18,6 +18,8 @@ activate DP
 DP -> Main : onLogout.run()
 activate Main
 
+Main -> Main : currentCustomer = null
+
 opt a customer dashboard is open
     note over Main, PM : Observer pattern: dashboard unsubscribes from promotions
     Main -> PM : removeObserver(customerDashboard)
@@ -28,12 +30,12 @@ end
 
 Main -> LM : logout()
 activate LM
-LM -> LM : currentUserName = null\ncurrentRole = null
+LM -> LM : currentUserName = null\ncurrentRole = null\ncurrentUserId = 0
 deactivate LM
 
 Main -> Main : showLogin()
 create LP
-Main -> LP : new LoginPanel(loginManager, onAdminLogin, onMemberLogin)
+Main -> LP : new LoginPanel(loginManager, onAdminLogin,\nonMemberLogin, onRegister)
 Main -> Main : showPanel(loginPanel)
 deactivate Main
 deactivate DP

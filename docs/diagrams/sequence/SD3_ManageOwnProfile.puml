@@ -1,0 +1,114 @@
+@startuml SD3_ManageOwnProfile
+title Sequence Diagram 3 - Manage Own Profile (view / update / delete)
+
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Customer" as User
+boundary ":CustomerDashboardPanel" as CDP
+control "Main" as Main
+control ":LoginManager" as LM
+boundary ":CustomerPanel" as CP
+control ":CustomerManager" as CM
+control ":UserDao" as UD
+entity "customer :\nCustomer" as C
+database "FlightManager DB" as DB
+
+== View profile ==
+User -> CDP : click "My Profile"
+CDP -> Main : onViewProfile.run()
+activate Main
+Main -> Main : showProfile()
+Main -> Main : loadCurrentCustomer()
+opt currentCustomer == null
+    Main -> LM : getCurrentUserId()
+    LM --> Main : userId
+    Main -> CM : getCustomerDetails(userId)
+    activate CM
+    CM -> UD : findCustomer(userId)
+    activate UD
+    UD -> DB : SELECT UserID, Name, Email, Phone FROM USER_INFO\nWHERE UserID = ? AND Role = 'Member'
+    DB --> UD : row
+    create C
+    UD -> C : new Customer(id, name, email, phone)
+    UD --> CM : customer
+    deactivate UD
+    CM --> Main : customer
+    deactivate CM
+end
+create CP
+Main -> CP : new CustomerPanel(customerManager, customer,\nback, onDeleted, onEmailChanged)
+CP -> C : getName(), getEmail(), getPhone()
+CP -> CP : fill in name, email, phone fields
+Main -> Main : showPanel(customerPanel)
+deactivate Main
+
+alt Update profile
+    User -> CP : edit name / email / phone\nclick "Save Changes"
+    activate CP
+    CP -> CM : updateCustomer(customerId, name, email, phone)
+    activate CM
+    CM -> CM : validateCustomerDetails(name, email, phone)
+    CM -> CM : validateFieldLengths(name, email, phone)
+
+    alt invalid details
+        CM --> CP : throw IllegalArgumentException(message)
+        CP -> CP : show error message
+    else details valid
+        CM -> UD : updateCustomer(userId, name, email, phone)
+        activate UD
+        UD -> DB : UPDATE USER_INFO SET Name, Email, Phone\nWHERE UserID = ? AND Role = 'Member'
+        alt email already used (MySQL error 1062)
+            DB --> UD : duplicate key error
+            UD --> CM : SQLException
+            CM --> CP : throw IllegalArgumentException(\n"This email is already registered.")
+            CP -> CP : show error message
+        else updated
+            DB --> UD : 1 row / 0 rows
+            UD --> CM : true / false
+            deactivate UD
+            CM --> CP : true / false
+            alt true
+                CP -> C : updateDetails(name, email, phone)
+                alt email changed
+                    CP -> Main : onEmailChanged.run()  (Main.logout())
+                    note right : customer must log in\nagain with the new email
+                else
+                    CP -> CP : show "Your profile has been updated."
+                end
+            else false
+                CP -> CP : show "Sorry! We couldn't find your profile."
+            end
+        end
+    end
+    deactivate CM
+    deactivate CP
+
+else Delete profile
+    User -> CP : click "Delete Profile", confirm
+    activate CP
+    CP -> CM : removeCustomer(customerId)
+    activate CM
+    CM -> UD : deleteCustomer(userId)
+    activate UD
+    UD -> DB : DELETE FROM USER_INFO WHERE UserID = ? AND Role = 'Member'
+    alt customer has bookings (MySQL error 1451)
+        DB --> UD : foreign key error
+        UD --> CM : SQLException
+        CM --> CP : throw IllegalStateException(\n"This profile has booking history and cannot be deleted.")
+        CP -> CP : show error message
+    else deleted
+        DB --> UD : 1 row
+        UD --> CM : true
+        deactivate UD
+        CM --> CP : true
+        CP -> CP : clear and disable fields
+        CP -> Main : onDeleted.run()  (Main.logout())
+    end
+    deactivate CM
+    deactivate CP
+end
+
+@enduml
