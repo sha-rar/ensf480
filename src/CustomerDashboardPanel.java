@@ -6,6 +6,7 @@ public class CustomerDashboardPanel extends Panel implements PromotionObserver {
     private Label promoBanner = new Label(" ");
 
     public CustomerDashboardPanel(String userName,
+            Runnable onViewProfile,
             Runnable onViewPromotions,
             Runnable onLogout) {
 
@@ -22,14 +23,17 @@ public class CustomerDashboardPanel extends Panel implements PromotionObserver {
 
         add(new Label("Welcome, " + userName + "!"), BorderLayout.CENTER);
 
+        Button profileButton = new Button("My Profile");
         Button promotionsButton = new Button("View Promotions");
         Button logoutButton = new Button("Logout");
 
         Panel buttons = new Panel(new FlowLayout(FlowLayout.LEFT));
+        buttons.add(profileButton);
         buttons.add(promotionsButton);
         buttons.add(logoutButton);
         add(buttons, BorderLayout.SOUTH);
 
+        profileButton.addActionListener(event -> onViewProfile.run());
         promotionsButton.addActionListener(event -> onViewPromotions.run());
         logoutButton.addActionListener(event -> onLogout.run());
     }

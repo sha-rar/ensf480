@@ -118,6 +118,7 @@ public class Main {
     private static void showCustomerDashboard() {
         customerDashboard = new CustomerDashboardPanel(
                 loginManager.getCurrentUserName(),
+                Main::showProfile,
                 Main::showPromotions,
                 Main::logout);
 
@@ -127,6 +128,15 @@ public class Main {
         promotionManager.checkAndNotify(LocalDate.now());
 
         showPanel(customerDashboard);
+    }
+
+    private static void showProfile() {
+        // Replace null with the loaded customer when database loading is ready.
+        showPanel(new CustomerPanel(
+                customerManager,
+                null,
+                () -> showPanel(customerDashboard),
+                Main::logout));
     }
 
     private static void showPromotions() {

@@ -57,7 +57,7 @@ public class CustomerPanel extends Panel {
             saveButton.setEnabled(false);
             deleteButton.setEnabled(false);
 
-            status.setText("Please log in to view your profile.");
+            status.setText("Customer profile has not been loaded yet.");
         } else {
             nameField.setText(customer.getName());
             emailField.setText(customer.getEmail());
