@@ -13,6 +13,11 @@ public class CustomerPanel extends Panel {
             Customer customer,
             Runnable back,
             Runnable onDeleted) {
+        this(manager, customer, back, onDeleted, () -> {});
+    }
+
+    public CustomerPanel(CustomerManager manager, Customer customer, Runnable back,
+            Runnable onDeleted, Runnable onEmailChanged) {
 
         setLayout(new BorderLayout(10, 12));
 
@@ -82,7 +87,12 @@ public class CustomerPanel extends Panel {
                         phone);
 
                 if (updated) {
+                    boolean emailChanged = !email.equals(customer.getEmail());
                     customer.updateDetails(name, email, phone);
+                    if (emailChanged) {
+                        onEmailChanged.run();
+                        return;
+                    }
                     status.setText("Your profile has been updated.");
                 } else {
                     status.setText("Sorry! We couldn't find your profile.");

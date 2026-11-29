@@ -3,9 +3,13 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 public final class DatabaseManager {
     private static final DatabaseManager INSTANCE = new DatabaseManager();
@@ -91,6 +95,16 @@ public final class DatabaseManager {
         users.insert(userName, password, role, name, email, phone, address);
     }
 
+    public void insertNewUser(String email, String password, String role, String name,
+            String phone, String address) throws SQLException {
+        insertNewUser(email, password, role, name, email, phone, address);
+    }
+
+    public ArrayList<String> selectUserInfo() {
+        // Keep the legacy column order without including a password in the listing.
+        return userInfo("UserName, NULL AS PassWord, Role, Name, Email, Phone, Address");
+    }
+
     public ArrayList<String> selectPublicUserInfo() {
         return userInfo("UserName, Role");
     }
@@ -105,6 +119,47 @@ public final class DatabaseManager {
         } catch (SQLException failure) {
             failure.printStackTrace();
             return new ArrayList<>();
+        }
+    }
+
+    public Customer searchUser(String email) {
+        try {
+            return findUserByEmail(email);
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+            return null;
+        }
+    }
+
+    public String[] loadUserProfile(String email) throws SQLException {
+        Customer customer = findUserByEmail(email);
+        return customer == null ? null
+                : new String[] {customer.getName(), customer.getEmail(), customer.getPhone()};
+    }
+
+    public boolean updateUserProfile(String oldEmail, String name, String email, String phone) throws SQLException {
+        Customer customer = findUserByEmail(oldEmail);
+        return customer != null && users.updateCustomer(customer.getCustomerId(), name, email, phone);
+    }
+
+    public boolean deleteUserProfile(String email) throws SQLException {
+        Customer customer = findUserByEmail(email);
+        return customer != null && users.deleteCustomer(customer.getCustomerId());
+    }
+
+    private Customer findUserByEmail(String email) throws SQLException {
+        String sql = "SELECT UserID, Name, Email, Phone FROM USER_INFO WHERE Email = ?";
+        try (var connection = openConnection();
+                var statement = connection.prepareStatement(sql)) {
+            statement.setString(1, email);
+            try (var result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return null;
+                }
+                String phone = result.getString("Phone");
+                return new Customer(result.getInt("UserID"), result.getString("Name"),
+                        result.getString("Email"), phone == null ? "" : phone);
+            }
         }
     }
 
@@ -127,16 +182,40 @@ public final class DatabaseManager {
 
     // Compatibility for callers of the original flat flight listing.
     public ArrayList<String> selectFlightInfo() {
-        ArrayList<String> result = new ArrayList<>();
         try {
-            for (Flight flight : flights.listActive()) {
-                FlightDetails details = flight.details();
-                result.addAll(Arrays.asList(details.code(), details.destination(), details.departureDate().toString(),
-                        sqlTime(details.departureTime()), details.duration(), sqlTime(details.arrivalTime()),
-                        details.airline(), details.price().toPlainString()));
-            }
+            return flatFlightInfo(flights.listActive());
         } catch (SQLException failure) {
             failure.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    public ArrayList<String> searchFlight(String destinationKey, String date) {
+        try {
+            String keyword = destinationKey == null ? "" : destinationKey.trim().toLowerCase(Locale.ROOT);
+            LocalDate departureDate = date == null || date.isBlank() ? null : LocalDate.parse(date.trim());
+            LocalDateTime now = LocalDateTime.now();
+            List<Flight> matches = flights.listActive().stream()
+                    .filter(flight -> flight.details().departure().isAfter(now))
+                    .filter(flight -> flight.details().destination().toLowerCase(Locale.ROOT).contains(keyword))
+                    .filter(flight -> departureDate == null || flight.details().departureDate().equals(departureDate))
+                    .toList();
+            return flatFlightInfo(matches);
+        } catch (DateTimeParseException failure) {
+            return new ArrayList<>();
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    private static ArrayList<String> flatFlightInfo(List<Flight> flights) {
+        ArrayList<String> result = new ArrayList<>();
+        for (Flight flight : flights) {
+            FlightDetails details = flight.details();
+            result.addAll(Arrays.asList(details.code(), details.destination(), details.departureDate().toString(),
+                    sqlTime(details.departureTime()), details.duration(), sqlTime(details.arrivalTime()),
+                    details.airline(), details.price().toPlainString()));
         }
         return result;
     }

@@ -85,7 +85,6 @@ public class Main {
                                 password,
                                 "Member",
                                 name,
-                                email,
                                 phone,
                                 null);
 
@@ -139,6 +138,7 @@ public class Main {
                 customerManager,
                 customer,
                 () -> showPanel(customerDashboard),
+                Main::logout,
                 Main::logout));
     }
 

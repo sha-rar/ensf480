@@ -96,6 +96,7 @@ public class RegistrationPanel extends Panel {
                 status.setText(exception.getMessage());
                 return;
             } catch (Exception exception) {
+                exception.printStackTrace();
                 status.setText(
                         "We couldn't create your account. Please try again.");
                 return;
