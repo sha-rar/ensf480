@@ -25,6 +25,7 @@ public class PaymentPanel extends Panel {
 
         method.add("Credit Card");
         method.add("Debit Card");
+        method.add("Cash");
 
         Panel fields = new Panel(new GridLayout(1, 2, 8, 8));
         fields.add(new Label("Payment method"));
@@ -56,10 +57,10 @@ public class PaymentPanel extends Panel {
             boolean success;
 
             try {
-                success = manager.processPayment(
-                        customer,
-                        booking,
-                        method.getSelectedItem());
+                // Strategy pattern: hand the user's choice to the manager
+                manager.setPaymentStrategy(
+                        createStrategy(method.getSelectedItem()));
+                success = manager.processPayment(customer, booking);
             } catch (IllegalArgumentException exception) {
                 status.setText(exception.getMessage());
                 return;
@@ -83,5 +84,19 @@ public class PaymentPanel extends Panel {
         cancel.addActionListener(event -> {
             onCancel.run();
         });
+    }
+
+    // Maps the dropdown choice to its payment strategy
+    private PaymentStrategy createStrategy(String choice) {
+        if ("Credit Card".equals(choice)) {
+            return new CreditCardPayment();
+        }
+        if ("Debit Card".equals(choice)) {
+            return new DebitCardPayment();
+        }
+        if ("Cash".equals(choice)) {
+            return new CashPayment();
+        }
+        return null; // PaymentManager rejects a null strategy
     }
 }

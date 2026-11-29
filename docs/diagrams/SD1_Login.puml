@@ -1,0 +1,95 @@
+@startuml SD1_Login
+title Sequence Diagram 1 - Login
+
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "User" as User
+boundary ":LoginPanel" as LP
+control ":LoginManager" as LM
+participant ":DatabaseManager\n<<singleton>>" as DBM
+database "FlightManager DB" as DB
+control "Main" as Main
+boundary ":AdminDashboardPanel" as ADP
+boundary ":CustomerDashboardPanel" as CDP
+control ":PromotionManager" as PM
+
+User -> LP : enter userName, passWord\nclick "Login"
+activate LP
+
+LP -> LM : validateLogin(userName, passWord)
+activate LM
+
+alt userName or passWord is empty
+    LM --> LP : null
+else fields filled in
+    LM -> DBM : validateLogin(userName, passWord)
+    activate DBM
+    DBM -> DB : SELECT Role FROM USER_INFO\nWHERE UserName = ? AND PassWord = ?
+    activate DB
+    DB --> DBM : Role / no row
+    deactivate DB
+    DBM --> LM : role / null
+    deactivate DBM
+
+    opt role != null
+        LM -> LM : save currentUserName, currentRole
+    end
+    LM --> LP : role / null
+end
+deactivate LM
+
+alt role == null
+    LP -> LP : show "Invalid username or password."
+else login valid
+    LP -> LM : isAdministrator(role)
+    activate LM
+    LM --> LP : true / false
+    deactivate LM
+
+    alt Administrator
+        LP -> Main : onAdminLogin.run()
+        activate Main
+        Main -> LM : getCurrentUserName()
+        activate LM
+        LM --> Main : userName
+        deactivate LM
+        create ADP
+        Main -> ADP : new AdminDashboardPanel(userName, onLogout)
+        Main -> Main : showPanel(adminDashboard)
+        deactivate Main
+    else Member
+        LP -> Main : onMemberLogin.run()
+        activate Main
+        Main -> LM : getCurrentUserName()
+        activate LM
+        LM --> Main : userName
+        deactivate LM
+        create CDP
+        Main -> CDP : new CustomerDashboardPanel(userName, onViewPromotions, onLogout)
+
+        note over Main, PM : Observer pattern: dashboard subscribes to promotions
+        Main -> PM : addObserver(customerDashboard)
+        Main -> PM : checkAndNotify(today)
+        activate PM
+        PM -> PM : checkMonthlyPromotion(today)
+        opt today is the 1st of the month
+            PM -> PM : getPromotionBanner(today)
+            PM -> PM : notifyObservers(message)
+            PM -> CDP : update(message)
+            activate CDP
+            CDP -> CDP : show promotion banner
+            deactivate CDP
+        end
+        PM --> Main : notified (true / false)
+        deactivate PM
+
+        Main -> Main : showPanel(customerDashboard)
+        deactivate Main
+    end
+end
+deactivate LP
+
+@enduml
