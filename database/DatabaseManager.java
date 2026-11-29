@@ -1,7 +1,7 @@
 import java.sql.*;
 import java.util.ArrayList;
 
-// Singleton
+//singleton
 public final class DatabaseManager {
   public final String DBURL;
   public final String USERNAME;
@@ -124,21 +124,22 @@ public final class DatabaseManager {
   }
 
   public void insertNewUser(
-      String userName, String passWord, String userRole,
+      String email, String passWord, String userRole,
       String realName, String phoneNumber, String address)
       throws SQLException {
 
     String query = "INSERT INTO USER_INFO "
-        + "(UserName, PassWord, Role, Name, Phone, Address) "
-        + "VALUES (?, ?, ?, ?, ?, ?)";
+        + "(UserName, PassWord, Role, Name, email, Phone, Address) "
+        + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
     try (PreparedStatement myStmt = dbConnect.prepareStatement(query)) {
-      myStmt.setString(1, userName);
+      myStmt.setString(1, email); // userName database name, here call email
       myStmt.setString(2, passWord);
       myStmt.setString(3, userRole);
       myStmt.setString(4, realName);
-      myStmt.setString(5, phoneNumber);
-      myStmt.setString(6, address);
+      myStmt.setString(5, email); // email
+      myStmt.setString(6, phoneNumber);
+      myStmt.setString(7, address);
 
       myStmt.executeUpdate();
     }
@@ -173,14 +174,14 @@ public final class DatabaseManager {
     }
   }
 
-  // Returns the role if valid, or null if invalid.
-  public String validateLogin(String userName, String passWord) {
+  // returns the role if valid, or null if invalid.
+  public String validateLogin(String email, String passWord) {
     try {
       String query = "SELECT Role FROM USER_INFO "
-          + "WHERE UserName = ? AND PassWord = ?";
+          + "WHERE email = ? AND PassWord = ?";
 
       PreparedStatement myStmt = dbConnect.prepareStatement(query);
-      myStmt.setString(1, userName);
+      myStmt.setString(1, email);
       myStmt.setString(2, passWord);
 
       ResultSet rs = myStmt.executeQuery();
@@ -197,5 +198,55 @@ public final class DatabaseManager {
     }
 
     return null;
+  }
+
+  // load this person profile.
+  public String[] loadUserProfile(String email) throws SQLException {
+    String query = "SELECT Name, Email, Phone FROM USER_INFO WHERE Email = ?";
+
+    try (PreparedStatement stmt = dbConnect.prepareStatement(query)) {
+      stmt.setString(1, email);
+
+      try (ResultSet rs = stmt.executeQuery()) {
+        if (rs.next()) {
+          String phone = rs.getString("Phone");
+
+          return new String[] {
+              rs.getString("Name"),
+              rs.getString("Email"),
+              phone == null ? "" : phone
+          };
+        }
+      }
+    }
+
+    return null;
+  }
+
+  // update profile but not for the role or password
+  public boolean updateUserProfile(
+      String oldEmail, String name, String email, String phone)
+      throws SQLException {
+
+    String query = "UPDATE USER_INFO "
+        + "SET Name = ?, Email = ?, Phone = ? WHERE Email = ?";
+
+    try (PreparedStatement stmt = dbConnect.prepareStatement(query)) {
+      stmt.setString(1, name);
+      stmt.setString(2, email);
+      stmt.setString(3, phone);
+      stmt.setString(4, oldEmail);
+
+      return stmt.executeUpdate() == 1;
+    }
+  }
+
+  public boolean deleteUserProfile(String email) throws SQLException {
+    String query = "DELETE FROM USER_INFO WHERE Email = ?";
+
+    try (PreparedStatement stmt = dbConnect.prepareStatement(query)) {
+      stmt.setString(1, email);
+      return stmt.executeUpdate() == 1;
+    }
   }
 }

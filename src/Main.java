@@ -131,11 +131,10 @@ public class Main {
     }
 
     private static void showProfile() {
-        // Replace null with the loaded customer when database loading is ready.
         showPanel(new CustomerPanel(
-                customerManager,
-                null,
+                loginManager.getCurrentUserName(),
                 () -> showPanel(customerDashboard),
+                Main::logout,
                 Main::logout));
     }
 
