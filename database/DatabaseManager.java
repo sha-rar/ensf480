@@ -37,7 +37,7 @@ public final class DatabaseManager {
     return this.USERNAME;
   }
 
-  public ArrayList<String> selectPublicUserInfo() {
+  public ArrayList<String> selectUserInfo() {
     ArrayList<String> info = new ArrayList<>();
 
     try {
@@ -46,35 +46,16 @@ public final class DatabaseManager {
 
       while (results.next()) {
         String userName = results.getString("UserName");
-        String userRole = results.getString("Role");
-
-        info.add(userName);
-        info.add(userRole);
-      }
-
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
-    }
-
-    return info;
-  }
-
-  public ArrayList<String> selectPrivateUserInfo() {
-    ArrayList<String> info = new ArrayList<>();
-
-    try {
-      Statement myStmt = dbConnect.createStatement();
-      ResultSet results = myStmt.executeQuery("SELECT * FROM USER_INFO");
-
-      while (results.next()) {
         String passWord = results.getString("PassWord");
+        String userRole = results.getString("Role");
         String realName = results.getString("Name");
         String email = results.getString("Email");
         String phoneNumber = results.getString("Phone");
         String address = results.getString("Address");
 
+        info.add(userName);
         info.add(passWord);
+        info.add(userRole);
         info.add(realName);
         info.add(email);
         info.add(phoneNumber);
@@ -255,14 +236,79 @@ public final class DatabaseManager {
     }
   }
 
+  // for retrieving personal user info by email, returns new Customer object
+  // returns null if exception caught or no user
+  public Customer searchUser(String email) {
+    String query = "SELECT CustomerID, Name, Email, Phone "
+        + "FROM USER_INFO WHERE Email = ?";
+
+    try (PreparedStatement myStmt = dbConnect.prepareStatement(query)) {
+      myStmt.setString(1, email);
+
+      try (ResultSet results = myStmt.executeQuery()) {
+        if (results.next()) {
+          return new Customer(
+              results.getInt("CustomerID"),
+              results.getString("Name"),
+              results.getString("Email"),
+              results.getString("Phone"));
+        }
+      }
+    } catch (SQLException ex) {
+      ex.printStackTrace();
+    }
+
+    return null;
+  }
+
+  public ArrayList<String> searchFlight(String destinationKey, String date) {
+    ArrayList<String> flights = new ArrayList<>();
+    try {
+      String query = "SELECT * FROM FLIGHT_LISTINGS WHERE Destination LIKE ? "
+                    + "AND (? IS NULL OR DepartureDate = ?) "
+                    + "AND TIMESTAMP(DepartureDate, DepartureTime) > NOW() "
+                    + "ORDER BY DepartureDate, DepartureTime";
+      
+      PreparedStatement myStmt = dbConnect.prepareStatement(query);
+      myStmt.setString(1, "%" + destinationKey + "%");
+      myStmt.setString(2, date);
+      myStmt.setString(3, date);
+      ResultSet results = myStmt.executeQuery();
+
+      while (results.next()) {
+        String flightId = results.getString("FlightID");
+        String destination = results.getString("Destination");
+        String departureDate = results.getString("DepartureDate");
+        String departureTime = results.getString("DepartureTime");
+        String duration = results.getString("Duration");
+        String arrivalTime = results.getString("ArrivalTime");
+        String airline = results.getString("Airline");
+        String price = results.getString("Price");
+
+        flights.add(flightId);
+        flights.add(destination);
+        flights.add(departureDate);
+        flights.add(departureTime);
+        flights.add(duration);
+        flights.add(arrivalTime);
+        flights.add(airline);
+        flights.add(price);
+      }
+      myStmt.close();
+    } catch (SQLException ex) {
+      ex.printStackTrace();
+    }
+    return flights;
+  }
+
   // Returns the role if valid, or null if invalid.
-  public String validateLogin(String userName, String passWord) {
+  public String validateLogin(String email, String passWord) {
     try {
       String query = "SELECT Role FROM USER_INFO "
-          + "WHERE UserName = ? AND PassWord = ?";
+          + "WHERE Email = ? AND PassWord = ?";
 
       PreparedStatement myStmt = dbConnect.prepareStatement(query);
-      myStmt.setString(1, userName);
+      myStmt.setString(1, email);
       myStmt.setString(2, passWord);
 
       ResultSet rs = myStmt.executeQuery();

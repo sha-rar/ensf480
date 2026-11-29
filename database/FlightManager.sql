@@ -23,6 +23,7 @@ VALUES
 -- INCLUDES EXTRA USER INFO
 DROP TABLE IF EXISTS USER_INFO;
 CREATE TABLE USER_INFO (
+  CustomerID    int not null auto_increment unique,
   UserName      varchar(30) not null,
   PassWord      varchar(60) not null,     -- ideally stored as hash, real password never stored anywhere; not necessary for this demo
   Role          varchar(30) not null,
@@ -62,4 +63,15 @@ VALUES
 ('ON2612071110', 'Toronto ON', '2026-12-07', '11:10:00', '03:35:00', '15:45:00', 'Flair Airlines', 181.00),
 ('NY2701130745','New York NY', '2027-01-13', '07:45:00', '04:41:00', '13:26:00', 'Air Canada', 448.00);
 
+
+DROP TABLE IF EXISTS BOOKING_INFO;
+CREATE TABLE BOOKING_INFO (
+  BookingID       varchar(12) not null,
+  CustomerEmail   varchar(30) not null,
+  FlightID        varchar(12) not null unique,
+  Seat            varchar(4) not null unique,
+  primary key (BookingID),
+  foreign key (CustomerEmail) references USER_INFO(Email),
+  foreign key (FlightID) references FLIGHT_LISTINGS(FlightID)
+);
 
