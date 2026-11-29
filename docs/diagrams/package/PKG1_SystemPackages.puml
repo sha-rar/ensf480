@@ -1,0 +1,27 @@
+@startuml PKG1_SystemPackages
+title D8 - Application Package Dependencies
+skinparam nodesep 55
+skinparam ranksep 75
+
+package "Presentation" as Presentation {
+  [Main / AWT panels / FlightEditorDialog]
+}
+package "Business Logic" as Business {
+  [Managers / entities / strategies / interfaces]
+}
+package "Data" as Data {
+  [DatabaseManager / DAOs / booking payment adapter]
+}
+database "MySQL (FLIGHTMANAGER)" as MySQL
+
+Presentation ..> Business
+Presentation ..> Data
+Business <.> Data
+Data ..> MySQL : JDBC
+
+legend bottom
+Presentation uses domain services and initializes database access.
+Business logic calls DAOs, which map domain objects and implement the payment interface.
+These are logical packages. See PackageClasses.md for visibility and membership.
+endlegend
+@enduml

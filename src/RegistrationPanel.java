@@ -84,12 +84,11 @@ public class RegistrationPanel extends Panel {
                 return;
             }
 
-            if (manager.emailExists(email)) {
-                status.setText("This email is already registered.");
-                return;
-            }
-
             try {
+                if (manager.emailExists(email)) {
+                    status.setText("This email is already registered.");
+                    return;
+                }
                 // Save the profile and login details together.
                 accountCreator.createAccount(
                         name, email, phone, password);

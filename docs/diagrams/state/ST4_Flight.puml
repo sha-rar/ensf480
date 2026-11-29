@@ -1,0 +1,21 @@
+@startuml ST4_Flight
+title D7 - Flight
+hide empty description
+
+state DepartureCheck <<choice>>
+[*] --> DepartureCheck : add flight
+DepartureCheck --> Scheduled : [future departure]
+DepartureCheck --> DeparturePassed : [departure has passed]
+Scheduled : update [capacity valid and departure in future]
+Scheduled : remove [confirmed bookings] / show error
+Scheduled --> DeparturePassed : departure reached or updated to past
+DeparturePassed --> Scheduled : update [departure in future]
+DeparturePassed : update [departure has passed and capacity valid]
+Scheduled --> Archived : remove [no confirmed bookings] / cancel pending bookings
+DeparturePassed --> Archived : remove / cancel pending bookings
+Archived --> [*]
+note right of Archived
+  Hidden from search. The stable flight key
+  remains available to booking history.
+end note
+@enduml

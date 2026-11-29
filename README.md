@@ -42,7 +42,9 @@ The Flight Reservation Application is a standalone, single-user Java desktop app
 
 ### Design document
 
-- TBA
+- [Administrator flight scenarios](docs/design/admin-flight-scenarios.html)
+- State transition diagrams for the [system](docs/diagrams/state/images/ST1_System.png), [payment](docs/diagrams/state/images/ST2_Payment.png), [reservation](docs/diagrams/state/images/ST3_Reservation.png), and [flight](docs/diagrams/state/images/ST4_Flight.png)
+- [Package diagram](docs/diagrams/package/images/PKG1_SystemPackages.png) and [class table](docs/diagrams/package/PackageClasses.md)
 
 ## Repository and Setup
 

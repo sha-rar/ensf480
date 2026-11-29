@@ -1,0 +1,17 @@
+@startuml ST2_Payment
+title D7 - Simulated Payment
+hide empty description
+
+[*] --> EnteringDetails
+EnteringDetails : confirm [invalid details] / show error
+EnteringDetails --> Simulating : confirm [valid details]
+EnteringDetails --> Cancelled : cancel
+Simulating --> RetryableFailure : payment declined
+Simulating --> Saving : simulation passed
+Saving --> RetryableFailure : write failed / rollback
+Saving --> Paid : commit both records
+RetryableFailure --> EnteringDetails : retry
+RetryableFailure --> Cancelled : cancel
+Paid --> [*]
+Cancelled --> [*]
+@enduml

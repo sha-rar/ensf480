@@ -1,283 +1,191 @@
-import java.sql.*;
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 
-// Singleton
 public final class DatabaseManager {
-  public final String DBURL;
-  public final String USERNAME;
-  public final String PASSWORD;
+    private static final DatabaseManager INSTANCE = new DatabaseManager();
 
-  private Connection dbConnect;
+    private final String url = setting("FLIGHT_DB_URL", "jdbc:mysql://localhost:3306/FLIGHTMANAGER");
+    private final String user = setting("FLIGHT_DB_USER", "user");
+    private final String password = setting("FLIGHT_DB_PASSWORD", "password");
 
-  private static DatabaseManager onlyInstance;
+    private final UserDao users = new UserDao(this);
+    private final FlightDao flights = new FlightDao(this);
+    private final BookingDao bookings = new BookingDao(this);
+    private final PaymentDao payments = new PaymentDao(this);
 
-  private DatabaseManager() {
-    this.DBURL = "jdbc:mysql://localhost:3306/FLIGHTMANAGER";
-    this.USERNAME = "root";
-    this.PASSWORD = "240670";
-  }
-
-  public static DatabaseManager getInstance() {
-    if (onlyInstance == null) {
-      onlyInstance = new DatabaseManager();
-    }
-    return onlyInstance;
-  }
-
-  public void initializeConnection() throws SQLException {
-    dbConnect = DriverManager.getConnection(DBURL, USERNAME, PASSWORD);
-    System.out.println("Connection established successfully.");
-  }
-
-  String getDburl() {
-    return this.DBURL;
-  }
-
-  String getUsername() {
-    return this.USERNAME;
-  }
-
-  public ArrayList<String> selectPublicUserInfo() {
-    ArrayList<String> info = new ArrayList<>();
-
-    try {
-      Statement myStmt = dbConnect.createStatement();
-      ResultSet results = myStmt.executeQuery("SELECT * FROM USER_INFO");
-
-      while (results.next()) {
-        String userName = results.getString("UserName");
-        String userRole = results.getString("Role");
-
-        info.add(userName);
-        info.add(userRole);
-      }
-
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
+    private DatabaseManager() {
     }
 
-    return info;
-  }
-
-  public ArrayList<String> selectPrivateUserInfo() {
-    ArrayList<String> info = new ArrayList<>();
-
-    try {
-      Statement myStmt = dbConnect.createStatement();
-      ResultSet results = myStmt.executeQuery("SELECT * FROM USER_INFO");
-
-      while (results.next()) {
-        String passWord = results.getString("PassWord");
-        String realName = results.getString("Name");
-        String email = results.getString("Email");
-        String phoneNumber = results.getString("Phone");
-        String address = results.getString("Address");
-
-        info.add(passWord);
-        info.add(realName);
-        info.add(email);
-        info.add(phoneNumber);
-        info.add(address);
-      }
-
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
+    public static DatabaseManager getInstance() {
+        return INSTANCE;
     }
 
-    return info;
-  }
-
-  public ArrayList<String> selectFlightInfo() {
-    ArrayList<String> info = new ArrayList<>();
-
-    try {
-      Statement myStmt = dbConnect.createStatement();
-      ResultSet results = myStmt.executeQuery("SELECT * FROM FLIGHT_LISTINGS");
-
-      while (results.next()) {
-        String flightID = results.getString("FlightID");
-        String flightDestination = results.getString("Destination");
-        String flightDepartureDate = results.getString("DepartureDate");
-        String flightDepartureTime = results.getString("DepartureTime");
-        String flightDuration = results.getString("Duration");
-        String arrivalTime = results.getString("ArrivalTime");
-        String airline = results.getString("Airline");
-        String flightPrice = results.getString("Price");
-
-        info.add(flightID);
-        info.add(flightDestination);
-        info.add(flightDepartureDate);
-        info.add(flightDepartureTime);
-        info.add(flightDuration);
-        info.add(arrivalTime);
-        info.add(airline);
-        info.add(flightPrice);
-      }
-
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
+    public void initializeConnection() throws SQLException {
+        try (Connection connection = openConnection();
+                var statement = connection.createStatement()) {
+            statement.executeQuery("SELECT B.BookingID FROM BOOKINGS B LIMIT 0").close();
+        }
     }
 
-    return info;
-  }
-
-  public void insertNewUser(
-      String userName, String passWord, String userRole,
-      String realName, String email, String phoneNumber, String address)
-      throws SQLException {
-
-    String query = "INSERT INTO USER_INFO "
-        + "(UserName, PassWord, Role, Name, Email, Phone, Address) "
-        + "VALUES (?, ?, ?, ?, ?, ?, ?)";
-
-    try (PreparedStatement myStmt = dbConnect.prepareStatement(query)) {
-      myStmt.setString(1, userName);
-      myStmt.setString(2, passWord);
-      myStmt.setString(3, userRole);
-      myStmt.setString(4, realName);
-      myStmt.setString(5, email);
-      myStmt.setString(6, phoneNumber);
-      myStmt.setString(7, address);
-
-      myStmt.executeUpdate();
-    }
-  }
-
-  public void insertNewFlight(
-      String flightID, String flightDestination, String flightDepartureDate,
-      String flightDepartureTime, String flightDuration, String arrivalTime,
-      String airline, String flightPrice) {
-
-    try {
-      String query = "INSERT INTO FLIGHT_LISTINGS "
-          + "(FlightID, Destination, DepartureDate, DepartureTime, "
-          + "Duration, ArrivalTime, Airline, Price) "
-          + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-
-      PreparedStatement myStmt = dbConnect.prepareStatement(query);
-
-      myStmt.setString(1, flightID);
-      myStmt.setString(2, flightDestination);
-      myStmt.setString(3, flightDepartureDate);
-      myStmt.setString(4, flightDepartureTime);
-      myStmt.setString(5, flightDuration);
-      myStmt.setString(6, arrivalTime);
-      myStmt.setString(7, airline);
-      myStmt.setString(8, flightPrice);
-
-      myStmt.executeUpdate();
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
-    }
-  }
-
-  // Identifies where to change by oldEmail, takes args to change all attributes
-  // To keep attributes same, re-enter same values
-  public void editUser(
-    String oldEmail, String newUserName, String newPassWord, 
-    String newRealName, String newEmail, String newPhoneNumber, String newAddress
-  ) {
-    try {
-      String query = 
-      "UPDATE user_info SET UserName = ?, PassWord = ?, Name = ?, Email = ?, Phone = ?, Address = ? WHERE Email = ?";
-    
-      PreparedStatement myStmt = dbConnect.prepareStatement(query);
-
-      myStmt.setString(1, newUserName);
-      myStmt.setString(2, newPassWord);
-      myStmt.setString(3, newRealName);
-      myStmt.setString(4, newEmail);
-      myStmt.setString(5, newPhoneNumber);
-      myStmt.setString(6, newAddress);
-      myStmt.setString(7, oldEmail);
-
-      myStmt.executeUpdate();
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
-    }
-  }
-
-  // Same logic as editUser()
-  // Identifies by FlightID
-  // To keep attributes same, re-enter old values
-  // does NOT change FlightID
-  public void editFlight(
-    String flightId, String newDestination, String newDepartureDate, String newDepartureTime,
-    String newDuration, String newArrivalTime, String newAirline, String newPrice
-  ) {
-    try {
-      String query = 
-      "UPDATE flight_listings SET Destination = ?, DepartureDate = ?, DepartureTime = ?, Duration = ?, ArrivalTime = ?, Airline = ?, Price = ? WHERE FlightID = ?";
-      
-      PreparedStatement myStmt = dbConnect.prepareStatement(query);
-
-      myStmt.setString(1, newDestination);
-      myStmt.setString(2, newDepartureDate);
-      myStmt.setString(3, newDepartureTime);
-      myStmt.setString(4, newDuration);
-      myStmt.setString(5, newArrivalTime);
-      myStmt.setString(6, newAirline);
-      myStmt.setString(7, newPrice);
-      myStmt.setString(8, flightId);
-
-
-      myStmt.executeUpdate();
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
-    }
-  }
-
-  public void deleteUser(String email) {
-    try {
-      String query = "DELETE FROM user_info WHERE Email = ?";
-      PreparedStatement myStmt = dbConnect.prepareStatement(query);
-      myStmt.setString(1, email);
-      myStmt.execute();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
-    }
-  }
-
-  public void deleteFlight(String flightId) {
-    try {
-      String query = "DELETE FROM flight_listings WHERE FlightID = ?";
-      PreparedStatement myStmt = dbConnect.prepareStatement(query);
-      myStmt.setString(1, flightId);
-      myStmt.execute();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
-    }
-  }
-
-  // Returns the role if valid, or null if invalid.
-  public String validateLogin(String userName, String passWord) {
-    try {
-      String query = "SELECT Role FROM USER_INFO "
-          + "WHERE UserName = ? AND PassWord = ?";
-
-      PreparedStatement myStmt = dbConnect.prepareStatement(query);
-      myStmt.setString(1, userName);
-      myStmt.setString(2, passWord);
-
-      ResultSet rs = myStmt.executeQuery();
-
-      if (rs.next()) {
-        String role = rs.getString("Role");
-        myStmt.close();
-        return role;
-      }
-
-      myStmt.close();
-    } catch (SQLException ex) {
-      ex.printStackTrace();
+    public UserDao users() {
+        return users;
     }
 
-    return null;
-  }
+    public FlightDao flights() {
+        return flights;
+    }
+
+    public BookingDao bookings() {
+        return bookings;
+    }
+
+    public PaymentDao payments() {
+        return payments;
+    }
+
+    Connection openConnection() throws SQLException {
+        return DriverManager.getConnection(url, user, password);
+    }
+
+    @FunctionalInterface
+    interface Transaction<T> {
+        T run(Connection connection) throws SQLException;
+    }
+
+    <T> T inTransaction(Transaction<T> operation) throws SQLException {
+        try (Connection connection = openConnection()) {
+            connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            connection.setAutoCommit(false);
+            try {
+                T result = operation.run(connection);
+                connection.commit();
+                return result;
+            } catch (SQLException | RuntimeException failure) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    failure.addSuppressed(rollbackFailure);
+                }
+                throw failure;
+            }
+        }
+    }
+
+    public String validateLogin(String login, String password) {
+        try {
+            return users.validateLogin(login, password);
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+            return null;
+        }
+    }
+
+    public void insertNewUser(String userName, String password, String role, String name,
+            String email, String phone, String address) throws SQLException {
+        users.insert(userName, password, role, name, email, phone, address);
+    }
+
+    public ArrayList<String> selectPublicUserInfo() {
+        return userInfo("UserName, Role");
+    }
+
+    public ArrayList<String> selectPrivateUserInfo() {
+        return userInfo("PassWord, Name, Email, Phone, Address");
+    }
+
+    private ArrayList<String> userInfo(String columns) {
+        try {
+            return users.readColumns(columns);
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    public void editUser(String oldEmail, String userName, String password, String name,
+            String email, String phone, String address) {
+        try {
+            users.updateByEmail(oldEmail, userName, password, name, email, phone, address);
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+        }
+    }
+
+    public void deleteUser(String email) {
+        try {
+            users.deleteByEmail(email);
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+        }
+    }
+
+    // Compatibility for callers of the original flat flight listing.
+    public ArrayList<String> selectFlightInfo() {
+        ArrayList<String> result = new ArrayList<>();
+        try {
+            for (Flight flight : flights.listActive()) {
+                FlightDetails details = flight.details();
+                result.addAll(Arrays.asList(details.code(), details.destination(), details.departureDate().toString(),
+                        sqlTime(details.departureTime()), details.duration(), sqlTime(details.arrivalTime()),
+                        details.airline(), details.price().toPlainString()));
+            }
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+        }
+        return result;
+    }
+
+    public void insertNewFlight(String code, String destination, String date, String time,
+            String duration, String arrival, String airline, String price) {
+        try {
+            flights.insertLegacy(new FlightDetails(code, null, destination, LocalDate.parse(date),
+                    parseTime(time), duration, parseTime(arrival), airline, new BigDecimal(price), 0));
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+        }
+    }
+
+    public void editFlight(String code, String destination, String date, String time,
+            String duration, String arrival, String airline, String price) {
+        try {
+            Flight flight = flights.findByCode(code);
+            if (flight != null) {
+                FlightDetails old = flight.details();
+                flights.updateLegacy(flight.key(), new FlightDetails(code, old.origin(), destination,
+                        LocalDate.parse(date), parseTime(time), duration, parseTime(arrival),
+                        airline, new BigDecimal(price), old.seatCapacity()));
+            }
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+        }
+    }
+
+    public void deleteFlight(String code) {
+        try {
+            Flight flight = flights.findByCode(code);
+            if (flight != null) {
+                flights.archive(flight.key());
+            }
+        } catch (SQLException failure) {
+            failure.printStackTrace();
+        }
+    }
+
+    private static LocalTime parseTime(String value) {
+        return value == null ? null : LocalTime.parse(value);
+    }
+
+    private static String sqlTime(LocalTime value) {
+        return value == null ? null : java.sql.Time.valueOf(value).toString();
+    }
+
+    private static String setting(String name, String fallback) {
+        return System.getenv().getOrDefault(name, fallback);
+    }
 }

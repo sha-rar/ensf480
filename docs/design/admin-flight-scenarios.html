@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ENSF 480 Group 23 | Administrator Flight Scenarios</title>
+<style>
+body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+.operation { text-decoration-line: underline; text-decoration-style: double; }
+section { break-inside: avoid; margin-block: 2rem; }
+</style>
+</head>
+<body>
+<h1>Administrator flight scenarios</h1>
+<p>ENSF 480 Group 23</p>
+<p>The primary actor is the System Administrator. Each scenario starts after a successful administrator login, with the <u>AdminDashboardPanel</u> open. Single underlines indicate candidate objects. Double underlines indicate candidate operations.</p>
+
+<section>
+<h2>UC16 Add Flight</h2>
+<ol>
+<li>The administrator selects Add Flight. The <u>AdminDashboardPanel</u> invokes <span class="operation">addFlight()</span> to open a blank <u>FlightEditorDialog</u>.</li>
+<li>The administrator enters a flight code, origin, destination, departure date and time, airline, CAD price, and seat capacity. They may enter a duration and arrival time.</li>
+<li>On Save, the <u>FlightEditorDialog</u> creates <u>FlightDetails</u> and passes it to <span class="operation">insert()</span> on the <u>FlightDao</u>. The DAO invokes <span class="operation">validate()</span> and saves the flight as active with a new database key.</li>
+<li>The dialog closes. The dashboard invokes <span class="operation">refreshFlights()</span> and shows the new <u>Flight</u>.</li>
+</ol>
+<p><strong>Alternate flows.</strong> Cancel closes the form without saving. If a value is invalid, the flight code is already in use, or the database write fails, the form stays open with an error and the administrator can correct the details or retry.</p>
+</section>
+
+<section>
+<h2>UC17 Remove Flight</h2>
+<ol>
+<li>The administrator selects an active <u>Flight</u> and chooses Remove Flight. The <u>AdminDashboardPanel</u> invokes <span class="operation">removeFlight()</span> and asks for confirmation.</li>
+<li>On confirmation, the <u>FlightDao</u> invokes <span class="operation">archive()</span> using the flight's stable key.</li>
+<li>If the flight is eligible for removal, the same transaction uses the <u>BookingDao</u> to <span class="operation">cancelPendingForFlight()</span> and marks the flight inactive. The dashboard refreshes and reports the removal.</li>
+</ol>
+<p><strong>Alternate flows.</strong> A missing selection prompts the administrator to choose a flight. Declining confirmation leaves the flight active. An upcoming flight with a confirmed <u>Booking</u> stays active and the dashboard explains the restriction. An already archived flight prompts the dashboard to refresh. A database failure rolls back the transaction and displays an error.</p>
+<p><strong>Postcondition.</strong> The archived flight is hidden from search and its booking history remains accessible.</p>
+</section>
+
+<section>
+<h2>UC18 Update Flight</h2>
+<ol>
+<li>The administrator selects an active <u>Flight</u> and chooses Update Flight. The <u>AdminDashboardPanel</u> invokes <span class="operation">updateFlight()</span> and displays the current <u>FlightDetails</u> in the <u>FlightEditorDialog</u>.</li>
+<li>The administrator edits the details and selects Save. The <u>FlightDao</u> invokes <span class="operation">update()</span> using the same database key and invokes <span class="operation">validate()</span> on the new details.</li>
+<li>The database saves the changes. The dialog closes and the dashboard invokes <span class="operation">refreshFlights()</span> to show the updated flight.</li>
+</ol>
+<p><strong>Alternate flows.</strong> A missing selection prompts the administrator to choose a flight. Cancel discards the edits. Invalid details, a duplicate public code, capacity below the confirmed booking count, a flight that became inactive, or a database failure leaves the previous record intact and shows an error.</p>
+</section>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import java.awt.*;
+import javax.swing.JOptionPane;
 
 public class CustomerPanel extends Panel {
 
@@ -81,6 +82,7 @@ public class CustomerPanel extends Panel {
                         phone);
 
                 if (updated) {
+                    customer.updateDetails(name, email, phone);
                     status.setText("Your profile has been updated.");
                 } else {
                     status.setText("Sorry! We couldn't find your profile.");
@@ -97,6 +99,11 @@ public class CustomerPanel extends Panel {
             if (customer == null) {
                 return;
             }
+            int choice = JOptionPane.showConfirmDialog(this, "Delete your profile?", "Delete Profile",
+                    JOptionPane.OK_CANCEL_OPTION);
+            if (choice != JOptionPane.OK_OPTION) {
+                return;
+            }
 
             try {
                 boolean deleted = manager.removeCustomer(
@@ -106,6 +113,9 @@ public class CustomerPanel extends Panel {
                     status.setText("Sorry! We couldn't find your profile.");
                     return;
                 }
+            } catch (IllegalStateException exception) {
+                status.setText(exception.getMessage());
+                return;
             } catch (Exception exception) {
                 status.setText(
                         "We couldn't delete your profile. Please try again.");

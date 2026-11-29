@@ -2,6 +2,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import javax.swing.JOptionPane;
 
 public class Main {
 
@@ -9,6 +10,7 @@ public class Main {
     private static LoginManager loginManager;
     private static PromotionManager promotionManager;
     private static CustomerManager customerManager;
+    private static Customer currentCustomer;
 
     // The customer dashboard currently registered as a promotion observer
     private static CustomerDashboardPanel customerDashboard;
@@ -21,7 +23,7 @@ public class Main {
             db.initializeConnection();
         } catch (SQLException e) {
             System.err.println("Could not connect to MySQL: " + e.getMessage());
-            System.err.println("Make sure MySQL is running and database/FlightManager.sql has been run as root.");
+            System.err.println("Start MySQL and apply the database setup instructions in README.md.");
             System.exit(1);
         }
 
@@ -70,16 +72,7 @@ public class Main {
                 customerManager,
                 (name, email, phone, password) -> {
 
-                    // Match the current database column sizes.
-                    if (name.length() > 30 || email.length() > 30) {
-                        throw new IllegalArgumentException(
-                                "Name and email must be 30 characters or fewer.");
-                    }
-
-                    if (phone.length() > 12) {
-                        throw new IllegalArgumentException(
-                                "Phone must be 12 characters or fewer.");
-                    }
+                    CustomerManager.validateFieldLengths(name, email, phone);
 
                     if (password.length() > 60) {
                         throw new IllegalArgumentException(
@@ -92,6 +85,7 @@ public class Main {
                                 password,
                                 "Member",
                                 name,
+                                email,
                                 phone,
                                 null);
 
@@ -131,10 +125,17 @@ public class Main {
     }
 
     private static void showProfile() {
-        // Replace null with the loaded customer when database loading is ready.
+        try {
+            if (currentCustomer == null) {
+                currentCustomer = customerManager.getCustomerDetails(loginManager.getCurrentUserId());
+            }
+        } catch (SQLException failure) {
+            JOptionPane.showMessageDialog(frame, "Could not load your profile. Please try again.");
+            return;
+        }
         showPanel(new CustomerPanel(
                 customerManager,
-                null,
+                currentCustomer,
                 () -> showPanel(customerDashboard),
                 Main::logout));
     }
@@ -146,6 +147,7 @@ public class Main {
     }
 
     private static void logout() {
+        currentCustomer = null;
         if (customerDashboard != null) {
             promotionManager.removeObserver(customerDashboard);
             customerDashboard = null;

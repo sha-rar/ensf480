@@ -1,11 +1,12 @@
+import java.sql.SQLException;
+
 public class LoginManager {
-    private DatabaseManager db;
+    private final UserDao users = DatabaseManager.getInstance().users();
 
     // Current session (null when nobody is logged in)
     private String currentUserName;
     private String currentRole;
-
-    public LoginManager() {this.db = DatabaseManager.getInstance();}
+    private int currentUserId;
 
     // Returns the role if credentials are valid, null if not.
     // On success the user becomes the current session.
@@ -13,23 +14,31 @@ public class LoginManager {
         if (userName == null || userName.trim().isEmpty()) {return null;}
         if (passWord == null || passWord.trim().isEmpty()) {return null;}
 
-        String role = db.validateLogin(userName.trim(), passWord);
-        if (role != null) {
-            currentUserName = userName.trim();
-            currentRole = role;
+        try {
+            UserDao.AuthenticatedUser user = users.authenticate(userName.trim(), passWord);
+            if (user != null) {
+                currentUserName = userName.trim();
+                currentRole = user.role();
+                currentUserId = user.id();
+                return currentRole;
+            }
+        } catch (SQLException failure) {
+            failure.printStackTrace();
         }
-        return role;
+        return null;
     }
 
     // Clears the current session
     public void logout() {
         currentUserName = null;
         currentRole = null;
+        currentUserId = 0;
     }
 
     public boolean isLoggedIn() {return currentUserName != null;}
     public String getCurrentUserName() {return currentUserName;}
     public String getCurrentRole() {return currentRole;}
+    public int getCurrentUserId() {return currentUserId;}
 
     public boolean isAdministrator(String role) {return "Administrator".equalsIgnoreCase(role);}
     public boolean isMember(String role) {return "Member".equalsIgnoreCase(role);}
