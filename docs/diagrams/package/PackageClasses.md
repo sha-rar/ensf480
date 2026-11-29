@@ -4,6 +4,6 @@ The [package diagram](PKG1_SystemPackages.puml) groups runtime types by layer. T
 
 | Layer | Public classes and interfaces | Package-private classes and interfaces |
 | --- | --- | --- |
-| Presentation | `Main`, `LoginPanel`, `RegistrationPanel`, `RegistrationPanel.AccountCreator`, `AdminDashboardPanel`, `CustomerDashboardPanel`, `CustomerPanel`, `PaymentPanel`, `PromotionPanel` | `FlightEditorDialog`, `FlightEditorDialog.SaveFlight` |
+| Presentation | `Main`, `LoginPanel`, `RegistrationPanel`, `RegistrationPanel.AccountCreator`, `AdminDashboardPanel`, `CustomerDashboardPanel`, `CustomerPanel`, `PaymentPanel`, `PromotionPanel` | `FlightEditorDialog`, `FlightEditorDialog.SaveFlight`, `FlightSearchPanel`, `FlightSearchPanel.FlightSelection`, `BookingHistoryPanel` |
 | Business logic | `LoginManager`, `CustomerManager`, `Customer`, `Flight`, `FlightDetails`, `Booking`, `Booking.Status`, `BookingPaymentAccess`, `Payment`, `PaymentManager`, `PaymentStrategy`, `CashPayment`, `CreditCardPayment`, `DebitCardPayment`, `PromotionManager`, `PromotionObserver` | |
-| Data | `DatabaseManager`, `UserDao`, `FlightDao`, `BookingDao`, `PaymentDao` | `DatabaseManager.Transaction`, `UserDao.AuthenticatedUser`, `DatabaseBookingPaymentAccess` |
+| Data | `DatabaseManager`, `UserDao`, `FlightDao`, `BookingDao`, `BookingDao.BookingDetails`, `PaymentDao` | `DatabaseManager.Transaction`, `UserDao.AuthenticatedUser`, `DatabaseBookingPaymentAccess` |

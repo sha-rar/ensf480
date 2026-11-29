@@ -182,13 +182,16 @@ public final class FlightDao {
     }
 
     private static Flight readFlight(ResultSet result) throws SQLException {
-        FlightDetails details = new FlightDetails(result.getString("FlightID"), result.getString("Origin"),
+        return new Flight(result.getInt("FlightKey"), readDetails(result),
+                result.getInt("AvailableSeats"), result.getBoolean("Active"));
+    }
+
+    static FlightDetails readDetails(ResultSet result) throws SQLException {
+        return new FlightDetails(result.getString("FlightID"), result.getString("Origin"),
                 result.getString("Destination"), result.getObject("DepartureDate", LocalDate.class),
                 result.getObject("DepartureTime", LocalTime.class), result.getString("Duration"),
                 result.getObject("ArrivalTime", LocalTime.class), result.getString("Airline"),
                 result.getBigDecimal("Price"), result.getInt("SeatCapacity"));
-        return new Flight(result.getInt("FlightKey"), details,
-                result.getInt("AvailableSeats"), result.getBoolean("Active"));
     }
 
     private static void bindDetails(PreparedStatement statement, FlightDetails details) throws SQLException {

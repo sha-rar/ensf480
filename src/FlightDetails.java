@@ -11,6 +11,11 @@ public record FlightDetails(String code, String origin, String destination, Loca
         return departureDate.atTime(departureTime);
     }
 
+    public String itinerary() {
+        return code + "  " + (origin == null ? "Origin unknown" : origin) + " to " + destination
+                + "  " + departureDate + " " + departureTime;
+    }
+
     void validate() {
         if (code == null || !code.matches("[A-Za-z0-9-]{1,12}")) {
             throw new IllegalArgumentException("Flight code must have 1 to 12 letters, digits, or hyphens.");

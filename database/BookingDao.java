@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.UUID;
 
 public final class BookingDao {
+    public record BookingDetails(Booking booking, FlightDetails flight, boolean active) {
+    }
+
     private final DatabaseManager database;
 
     BookingDao(DatabaseManager database) {
@@ -15,6 +18,10 @@ public final class BookingDao {
     }
 
     public Booking create(int customerId, int flightKey) throws SQLException {
+        return createWithFlight(customerId, flightKey).booking();
+    }
+
+    public BookingDetails createWithFlight(int customerId, int flightKey) throws SQLException {
         return database.inTransaction(connection -> {
             Flight flight = FlightDao.lockFlight(connection, flightKey);
             FlightDao.requireBookable(connection, flight);
@@ -32,7 +39,7 @@ public final class BookingDao {
                     throw new IllegalArgumentException("Customer was not found.");
                 }
             }
-            return find(connection, id, false);
+            return new BookingDetails(find(connection, id, false), flight.details(), flight.active());
         });
     }
 
@@ -55,6 +62,26 @@ public final class BookingDao {
             }
         }
         return bookings;
+    }
+
+    public List<BookingDetails> historyWithFlights(int customerId) throws SQLException {
+        String sql = """
+            SELECT b.BookingID, b.CustomerID, b.AmountDue, b.Status, b.CreatedAt, f.*
+            FROM BOOKINGS b JOIN FLIGHT_LISTINGS f ON f.FlightKey = b.FlightKey
+            WHERE b.CustomerID = ? ORDER BY b.CreatedAt DESC, b.BookingID
+            """;
+        List<BookingDetails> entries = new ArrayList<>();
+        try (var connection = database.openConnection();
+                var statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, customerId);
+            try (var result = statement.executeQuery()) {
+                while (result.next()) {
+                    entries.add(new BookingDetails(readBooking(result), FlightDao.readDetails(result),
+                            result.getBoolean("Active")));
+                }
+            }
+        }
+        return entries;
     }
 
     public boolean cancel(String id, int customerId) throws SQLException {

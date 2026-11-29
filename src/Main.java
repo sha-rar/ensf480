@@ -112,6 +112,9 @@ public class Main {
     private static void showCustomerDashboard() {
         customerDashboard = new CustomerDashboardPanel(
                 loginManager.getCurrentUserName(),
+                loginManager.isMember(loginManager.getCurrentRole()),
+                () -> showFlightSearch(null),
+                () -> showBookings(" "),
                 Main::showProfile,
                 Main::showPromotions,
                 Main::logout);
@@ -125,19 +128,64 @@ public class Main {
     }
 
     private static void showProfile() {
+        Customer customer;
         try {
-            if (currentCustomer == null) {
-                currentCustomer = customerManager.getCustomerDetails(loginManager.getCurrentUserId());
-            }
+            customer = loadCurrentCustomer();
         } catch (SQLException failure) {
             JOptionPane.showMessageDialog(frame, "Could not load your profile. Please try again.");
             return;
         }
         showPanel(new CustomerPanel(
                 customerManager,
-                currentCustomer,
+                customer,
                 () -> showPanel(customerDashboard),
                 Main::logout));
+    }
+
+    private static Customer loadCurrentCustomer() throws SQLException {
+        if (currentCustomer == null) {
+            currentCustomer = customerManager.getCustomerDetails(loginManager.getCurrentUserId());
+        }
+        return currentCustomer;
+    }
+
+    private static void showFlightSearch(Booking bookingToChange) {
+        DatabaseManager database = DatabaseManager.getInstance();
+        Runnable back = bookingToChange == null ? () -> showPanel(customerDashboard) : () -> showBookings(" ");
+        showPanel(new FlightSearchPanel(database.flights(), bookingToChange, flight -> {
+            int customerId = loginManager.getCurrentUserId();
+            if (bookingToChange == null) {
+                showPayment(database.bookings().createWithFlight(customerId, flight.key()));
+            } else {
+                database.bookings().changeFlight(bookingToChange.id(), customerId, flight.key());
+                showBookings("Flight changed.");
+            }
+        }, back));
+    }
+
+    private static void showBookings(String message) {
+        showPanel(new BookingHistoryPanel(DatabaseManager.getInstance().bookings(),
+                loginManager.getCurrentUserId(), message,
+                Main::showPayment,
+                Main::showFlightSearch,
+                () -> showPanel(customerDashboard)));
+    }
+
+    private static void showPayment(BookingDao.BookingDetails details) {
+        try {
+            Booking booking = details.booking();
+            Customer customer = loadCurrentCustomer();
+            if (customer == null) {
+                showBookings("Sign in with a customer account to pay for a booking.");
+                return;
+            }
+            BookingPaymentAccess payment = DatabaseManager.getInstance().bookings().paymentAccess(booking);
+            showPanel(new PaymentPanel(new PaymentManager(), customer, payment, details.flight(),
+                    () -> showBookings("Booking confirmed. Reference: " + booking.id()),
+                    () -> showBookings("Your booking is awaiting payment.")));
+        } catch (SQLException failure) {
+            showBookings("Could not open payment. Select Pay to try again.");
+        }
     }
 
     private static void showPromotions() {
