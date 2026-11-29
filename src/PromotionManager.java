@@ -1,9 +1,46 @@
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
+// Observer pattern: PromotionManager notifies registered observers.
 public class PromotionManager {
 
-    // display this month's promotion.
+    private final List<PromotionObserver> observers = new ArrayList<>();
+
+    public void addObserver(PromotionObserver observer) {
+        if (observer != null && !observers.contains(observer)) {
+            observers.add(observer);
+        }
+    }
+
+    public void removeObserver(PromotionObserver observer) {
+        observers.remove(observer);
+    }
+
+    public void notifyObservers(String promotionMessage) {
+        // Copy so an observer can unregister itself during update().
+        for (PromotionObserver observer : new ArrayList<>(observers)) {
+            observer.update(promotionMessage);
+        }
+    }
+
+    public boolean checkAndNotify(LocalDate date) {
+        if (!checkMonthlyPromotion(date)) {
+            return false;
+        }
+
+        notifyObservers(getPromotionBanner(date));
+        return true;
+    }
+
+    public String getPromotionBanner(LocalDate date) {
+        return "Monthly promotion for "
+                + date.getMonth() + " " + date.getYear()
+                + " is live! Click \"View Promotions\" for details.";
+    }
+
+    // Display this month's promotion.
     public String getCurrentPromotions(LocalDate date) {
         return "Monthly Promotions"
                 + "\n" + date.getMonth() + " " + date.getYear()
@@ -13,7 +50,7 @@ public class PromotionManager {
                 + "\n\nAll other flights use the regular price.";
     }
 
-    // 10% discount to early morning flights.
+    // Apply a 10% discount to early morning flights.
     public double calculateDiscountedPrice(
             double originalPrice, LocalTime departureTime) {
 
@@ -26,7 +63,7 @@ public class PromotionManager {
         return originalPrice;
     }
 
-    // check if today is the first day of month.
+    // Check whether today is the first day of the month.
     public boolean checkMonthlyPromotion(LocalDate date) {
         return date.getDayOfMonth() == 1;
     }
