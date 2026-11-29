@@ -30,7 +30,12 @@ public class Main {
         customerManager = new CustomerManager();
 
         frame = new Frame("Flight Manager");
-        frame.setSize(500, 400);
+
+        frame.setSize(850, 600);
+        frame.setMinimumSize(new Dimension(650, 500));
+        frame.setLocationRelativeTo(null);
+        frame.setFont(new Font("SansSerif", Font.PLAIN, 14));
+
         frame.setLayout(new BorderLayout());
 
         frame.addWindowListener(new WindowAdapter() {

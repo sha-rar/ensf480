@@ -15,7 +15,7 @@ public final class DatabaseManager {
   private DatabaseManager() {
     this.DBURL = "jdbc:mysql://localhost:3306/FLIGHTMANAGER";
     this.USERNAME = "root";
-    this.PASSWORD = "填你本机的MySQL密码";
+    this.PASSWORD = "240670";
   }
 
   public static DatabaseManager getInstance() {

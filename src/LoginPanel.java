@@ -12,11 +12,17 @@ public class LoginPanel extends Panel {
 
         add(new Label("Flight Manager — Login"), BorderLayout.NORTH);
 
-        Panel fields = new Panel(new GridLayout(2, 2, 8, 8));
-        fields.add(new Label("Username"));
-        fields.add(userNameField);
-        fields.add(new Label("Password"));
-        fields.add(passwordField);
+        Panel labels = new Panel(new GridLayout(2, 1, 0, 8));
+        labels.add(new Label("Username"));
+        labels.add(new Label("Password"));
+
+        Panel inputs = new Panel(new GridLayout(2, 1, 0, 8));
+        inputs.add(userNameField);
+        inputs.add(passwordField);
+
+        Panel fields = new Panel(new BorderLayout(12, 0));
+        fields.add(labels, BorderLayout.WEST);
+        fields.add(inputs, BorderLayout.CENTER);
         passwordField.setEchoChar('*');
 
         // Wrap in GridBagLayout so the fields keep their normal size and stay centered
@@ -35,7 +41,11 @@ public class LoginPanel extends Panel {
         bottom.add(buttons, BorderLayout.NORTH);
         bottom.add(status, BorderLayout.SOUTH);
 
-        add(bottom, BorderLayout.SOUTH);
+        Panel form = new Panel(new BorderLayout(0, 20));
+        form.add(fields, BorderLayout.CENTER);
+        form.add(bottom, BorderLayout.SOUTH);
+
+        fieldsWrapper.add(form);
 
         loginButton.addActionListener(event -> {
             String userName = userNameField.getText().trim();
