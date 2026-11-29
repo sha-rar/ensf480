@@ -1,0 +1,87 @@
+@startuml UC_UseCaseDiagram
+title Use Case Diagram - Flight Reservation System
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle stick
+skinparam usecase {
+  BackgroundColor White
+  BorderColor Black
+}
+skinparam nodesep 12
+skinparam ranksep 90
+
+actor "Customer" as Customer
+actor "System Administrator" as Admin
+
+rectangle "Flight Reservation System" {
+  ' Shared by all users
+  usecase "Login" as UC_Login
+  usecase "Logout" as UC_Logout
+
+  ' Customer / Flight Agent
+  usecase "Register Account" as UC_Register
+  usecase "Search Flights" as UC_Search
+  usecase "View Flight Details\nand Schedule" as UC_ViewFlight
+  usecase "Make Reservation" as UC_MakeRes
+  usecase "View Reservation and\nBooking History" as UC_History
+  usecase "Modify Reservation" as UC_Modify
+  usecase "Cancel Reservation" as UC_Cancel
+  usecase "Make Payment" as UC_Pay
+  usecase "Payment Confirmation" as UC_PayConf
+  usecase "Booking Confirmation" as UC_BookConf
+  usecase "Monthly Promotion News" as UC_Promo
+  usecase "Manage Own Profile" as UC_OwnProfile
+  usecase "Manage Customer Profiles" as UC_CustProfiles
+
+  ' System Administrator
+  usecase "Add Flight" as UC_AddFlight
+  usecase "Remove Flight" as UC_RemoveFlight
+  usecase "Update Flight" as UC_UpdateFlight
+  usecase "Update Flight Schedules" as UC_UpdateSched
+  usecase "Manage Routes" as UC_Routes
+  usecase "Manage Aircraft" as UC_Aircraft
+}
+
+actor "Flight Agent" as Agent
+
+' ---------- Customer ----------
+Customer -- UC_Login
+Customer -- UC_Logout
+Customer -- UC_Register
+Customer -- UC_Search
+Customer -- UC_ViewFlight
+Customer -- UC_MakeRes
+Customer -- UC_History
+Customer -- UC_Modify
+Customer -- UC_Cancel
+Customer -- UC_Promo
+Customer -- UC_OwnProfile
+
+' ---------- Flight Agent ----------
+UC_Login -- Agent
+UC_Logout -- Agent
+UC_Search -- Agent
+UC_ViewFlight -- Agent
+UC_MakeRes -- Agent
+UC_History -- Agent
+UC_Modify -- Agent
+UC_Cancel -- Agent
+UC_CustProfiles -- Agent
+
+' ---------- System Administrator ----------
+Admin -- UC_Login
+Admin -- UC_Logout
+Admin -- UC_AddFlight
+Admin -- UC_RemoveFlight
+Admin -- UC_UpdateFlight
+Admin -- UC_UpdateSched
+Admin -- UC_Routes
+Admin -- UC_Aircraft
+
+' ---------- Include relationships ----------
+UC_MakeRes .> UC_Pay : <<include>>
+UC_MakeRes .> UC_BookConf : <<include>>
+UC_Pay .> UC_PayConf : <<include>>
+
+@enduml
