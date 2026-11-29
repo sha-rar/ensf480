@@ -5,3 +5,6 @@
 # Temporary local test programs
 /src/TestAllPanels.java
 /src/TestPaymentPanel.java
+
+# Local history
+.history/
