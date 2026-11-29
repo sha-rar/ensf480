@@ -8,6 +8,7 @@ public class Main {
     private static Frame frame;
     private static LoginManager loginManager;
     private static PromotionManager promotionManager;
+    private static CustomerManager customerManager;
 
     // The customer dashboard currently registered as a promotion observer
     private static CustomerDashboardPanel customerDashboard;
@@ -26,6 +27,7 @@ public class Main {
 
         loginManager = new LoginManager();
         promotionManager = new PromotionManager();
+        customerManager = new CustomerManager();
 
         frame = new Frame("Flight Manager");
         frame.setSize(500, 400);
@@ -54,7 +56,52 @@ public class Main {
         showPanel(new LoginPanel(
                 loginManager,
                 Main::showAdminDashboard,
-                Main::showCustomerDashboard));
+                Main::showCustomerDashboard,
+                Main::showRegistration));
+    }
+
+    private static void showRegistration() {
+        RegistrationPanel panel = new RegistrationPanel(
+                customerManager,
+                (name, email, phone, password) -> {
+
+                    // Match the current database column sizes.
+                    if (name.length() > 30 || email.length() > 30) {
+                        throw new IllegalArgumentException(
+                                "Name and email must be 30 characters or fewer.");
+                    }
+
+                    if (phone.length() > 12) {
+                        throw new IllegalArgumentException(
+                                "Phone must be 12 characters or fewer.");
+                    }
+
+                    if (password.length() > 60) {
+                        throw new IllegalArgumentException(
+                                "Password must be 60 characters or fewer.");
+                    }
+
+                    try {
+                        DatabaseManager.getInstance().insertNewUser(
+                                email,
+                                password,
+                                "Member",
+                                name,
+                                phone,
+                                null);
+
+                    } catch (SQLException exception) {
+                        if (exception.getErrorCode() == 1062) {
+                            throw new IllegalArgumentException(
+                                    "This email is already registered.");
+                        }
+
+                        throw exception;
+                    }
+                },
+                Main::showLogin);
+
+        showPanel(panel);
     }
 
     private static void showAdminDashboard() {

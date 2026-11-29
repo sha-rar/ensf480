@@ -130,15 +130,14 @@ public final class DatabaseManager {
 
   public void insertNewUser(
       String userName, String passWord, String userRole,
-      String realName, String phoneNumber, String address) {
+      String realName, String phoneNumber, String address)
+      throws SQLException {
 
-    try {
-      String query = "INSERT INTO USER_INFO "
-          + "(UserName, PassWord, Role, Name, Phone, Address) "
-          + "VALUES (?, ?, ?, ?, ?, ?)";
+    String query = "INSERT INTO USER_INFO "
+        + "(UserName, PassWord, Role, Name, Phone, Address) "
+        + "VALUES (?, ?, ?, ?, ?, ?)";
 
-      PreparedStatement myStmt = dbConnect.prepareStatement(query);
-
+    try (PreparedStatement myStmt = dbConnect.prepareStatement(query)) {
       myStmt.setString(1, userName);
       myStmt.setString(2, passWord);
       myStmt.setString(3, userRole);
@@ -147,10 +146,6 @@ public final class DatabaseManager {
       myStmt.setString(6, address);
 
       myStmt.executeUpdate();
-      myStmt.close();
-
-    } catch (SQLException ex) {
-      ex.printStackTrace();
     }
   }
 
