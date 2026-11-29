@@ -37,7 +37,7 @@ INSERT INTO USER_INFO (UserName, PassWord, Role, Name, Phone, Address)
 VALUES
 ('John316', 'VerryBerry@32', 'Member', 'John Doe', '909-293-4486', '28 Grove St. LA'),
 ('ironMaiden', 'fearoftheDARK99', 'Member', 'Bruce Dickinson', '909-495-6664', '486 Rolling Gr. LN'),
-('MalcolmToddHobert', 'YouOweMe24''', 'Administrator', 'Malcolm Todd', '212-800-1856', '800 Lones Way LA');
+('MalcolmToddHobert', 'YouOweMe24', 'Administrator', 'Malcolm Todd', '212-800-1856', '800 Lones Way LA');
 
 DROP TABLE IF EXISTS FLIGHT_LISTINGS;
 CREATE TABLE FLIGHT_LISTINGS (

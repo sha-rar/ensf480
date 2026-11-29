@@ -1,0 +1,103 @@
+@startuml CD3_ClassDetails_L-R
+title Class Details (2 of 2): LoginPanel - RegistrationPanel.AccountCreator
+
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 40
+
+class LoginPanel <<boundary>> {
+  - userNameField : TextField
+  - passwordField : TextField
+  - status : Label
+}
+
+class Main <<control>> {
+  - {static} frame : Frame
+  - {static} loginManager : LoginManager
+  - {static} promotionManager : PromotionManager
+  - {static} customerDashboard : CustomerDashboardPanel
+  + {static} main(args : String[]) : void
+  - {static} showPanel(panel : Component) : void
+  - {static} showLogin() : void
+  - {static} showAdminDashboard() : void
+  - {static} showCustomerDashboard() : void
+  - {static} showPromotions() : void
+  - {static} logout() : void
+}
+
+class Payment <<entity>> {
+  - paymentId : int
+  - bookingId : String
+  - customerId : int
+  - amount : double
+  - method : String
+  - paymentTime : LocalDateTime
+  + getStatus() : String
+  + toString() : String
+}
+
+class PaymentManager <<control>> {
+  - payments : Payment[]
+  - paymentCount : int
+  - paymentStrategy : PaymentStrategy
+  + setPaymentStrategy(paymentStrategy : PaymentStrategy) : void
+  + processPayment(customer : Customer, booking : BookingPaymentAccess) : boolean
+  + getPaymentsForCustomer(customerId : int) : Payment[]
+}
+
+class PaymentPanel <<boundary>> {
+  - method : Choice
+  - status : Label
+  - createStrategy(choice : String) : PaymentStrategy
+}
+
+interface PaymentStrategy <<interface>> {
+  + pay(amount : double) : boolean
+  + getMethodName() : String
+}
+
+class PromotionManager <<control>> {
+  - observers : List<PromotionObserver>
+  + addObserver(observer : PromotionObserver) : void
+  + removeObserver(observer : PromotionObserver) : void
+  + notifyObservers(promotionMessage : String) : void
+  + checkAndNotify(date : LocalDate) : boolean
+  + getPromotionBanner(date : LocalDate) : String
+  + getCurrentPromotions(date : LocalDate) : String
+  + calculateDiscountedPrice(originalPrice : double, departureTime : LocalTime) : double
+  + checkMonthlyPromotion(date : LocalDate) : boolean
+}
+
+interface PromotionObserver <<interface>> {
+  + update(promotionMessage : String) : void
+}
+
+class PromotionPanel <<boundary>> {
+}
+
+class RegistrationPanel <<boundary>> {
+  - nameField : TextField
+  - emailField : TextField
+  - phoneField : TextField
+  - passwordField : TextField
+  - confirmField : TextField
+  - status : Label
+}
+
+interface "RegistrationPanel.AccountCreator" as AccountCreator <<interface>> {
+  + createAccount(name : String, email : String, phone : String, password : String) : void
+}
+
+' Layout only (no relationships): alphabetical, left to right, top to bottom
+LoginPanel -[hidden]right- Main
+Main -[hidden]right- Payment
+LoginPanel -[hidden]down- PaymentManager
+PaymentManager -[hidden]right- PaymentPanel
+PaymentPanel -[hidden]right- PaymentStrategy
+PaymentManager -[hidden]down- PromotionManager
+PromotionManager -[hidden]right- PromotionObserver
+PromotionObserver -[hidden]right- PromotionPanel
+PromotionManager -[hidden]down- RegistrationPanel
+RegistrationPanel -[hidden]right- AccountCreator
+
+@enduml
