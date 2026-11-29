@@ -27,17 +27,18 @@ CREATE TABLE USER_INFO (
   PassWord      varchar(60) not null,     -- ideally stored as hash, real password never stored anywhere; not necessary for this demo
   Role          varchar(30) not null,
   Name          varchar(30) not null,
+  Email         varchar(255) not null unique,
   Phone         char(12),
   Address       varchar(25),
-  primary key (UserName),
+  primary key (Email),
   foreign key (Role) references USER_ROLES(RName)
 );
 
-INSERT INTO USER_INFO (UserName, PassWord, Role, Name, Phone, Address)
+INSERT INTO USER_INFO (UserName, PassWord, Role, Name, Email, Phone, Address)
 VALUES
-('John316', 'VerryBerry@32', 'Member', 'John Doe', '909-293-4486', '28 Grove St. LA'),
-('ironMaiden', 'fearoftheDARK99', 'Member', 'Bruce Dickinson', '909-495-6664', '486 Rolling Gr. LN'),
-('MalcolmToddHobert', 'YouOweMe24', 'Administrator', 'Malcolm Todd', '212-800-1856', '800 Lones Way LA');
+('John316', 'VerryBerry@32', 'Member', 'John Doe', 'jd32@gmail.com', '909-293-4486', '28 Grove St. LA'),
+('ironMaiden', 'fearoftheDARK99', 'Member', 'Bruce Dickinson', 'bruce.dickinson@gmail.com', '909-495-6664', '486 Rolling Gr. LN'),
+('MalcolmToddHobert', 'YouOweMe24', 'Administrator', 'Malcolm Todd', 'malcolm.t@gmail.com', '212-800-1856', '800 Lones Way LA');
 
 DROP TABLE IF EXISTS FLIGHT_LISTINGS;
 CREATE TABLE FLIGHT_LISTINGS (
