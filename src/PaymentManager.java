@@ -1,4 +1,3 @@
-import java.sql.SQLException;
 
 // Strategy pattern: PaymentManager is the context. It doesn't know how each
 // payment method works; it just calls pay() on whichever strategy is set.
@@ -9,10 +8,6 @@ public class PaymentManager {
     // The user's chosen payment method
     public void setPaymentStrategy(PaymentStrategy paymentStrategy) {
         this.paymentStrategy = paymentStrategy;
-    }
-
-    public PaymentStrategy getPaymentStrategy() {
-        return paymentStrategy;
     }
 
     // some checking
@@ -50,7 +45,8 @@ public class PaymentManager {
             throw new IllegalArgumentException(
                     "The payment amount is invalid.");
         }
-        // Delegate to the selected strategy (cards may be declined, cash always succeeds)
+        // Delegate to the selected strategy (cards may be declined, cash always
+        // succeeds)
         if (!paymentStrategy.pay(amount)) {
             return false;
         }
@@ -66,9 +62,5 @@ public class PaymentManager {
         booking.savePaymentAndConfirmBooking(payment);
 
         return true;
-    }
-
-    public Payment[] getPaymentsForCustomer(int customerId) throws SQLException {
-        return DatabaseManager.getInstance().payments().history(customerId).toArray(Payment[]::new);
     }
 }

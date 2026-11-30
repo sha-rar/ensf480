@@ -1,9 +1,8 @@
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// Observer pattern: PromotionManager notifies registered observers.
+//observer pattern: PromotionManager notifies registered observers.
 public class PromotionManager {
 
     private final List<PromotionObserver> observers = new ArrayList<>();
@@ -48,19 +47,6 @@ public class PromotionManager {
                 + "\nGet 10% off flights departing"
                 + " between 00:00 and 05:59."
                 + "\n\nAll other flights use the regular price.";
-    }
-
-    // Apply a 10% discount to early morning flights.
-    public double calculateDiscountedPrice(
-            double originalPrice, LocalTime departureTime) {
-
-        if (departureTime.getHour() < 6) {
-            double discountedPrice = originalPrice * 0.9;
-
-            return Math.round(discountedPrice * 100.0) / 100.0;
-        }
-
-        return originalPrice;
     }
 
     // Check whether today is the first day of the month.

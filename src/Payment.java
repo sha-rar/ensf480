@@ -27,10 +27,6 @@ public class Payment {
         return paymentId;
     }
 
-    public void setPaymentId(int paymentId) {
-        this.paymentId = paymentId;
-    }
-
     public String getBookingId() {
         return bookingId;
     }
@@ -49,10 +45,6 @@ public class Payment {
 
     public LocalDateTime getPaymentTime() {
         return paymentTime;
-    }
-
-    public String getStatus() {
-        return "Successful";
     }
 
     public String toString() {
