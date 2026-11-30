@@ -1,0 +1,43 @@
+@startuml UC19_ManageRoutes
+title UC19 - Manage Routes (proposed)
+skinparam style strictuml
+skinparam responseMessageBelowArrow true
+
+actor "Administrator" as Admin
+boundary "Route management screen" as Screen
+control "Route catalog" as Routes
+database "MySQL" as DB
+
+Admin -> Screen : Manage Routes
+Screen -> Routes : listRoutes()
+Routes -> DB : read route records
+DB --> Routes : routes and active status
+Routes --> Screen : route list
+
+alt Add or edit a route
+    Admin -> Screen : enter origin and destination
+    Admin -> Screen : Save
+    Screen -> Routes : saveRoute(routeDetails)
+    Routes -> DB : check duplicates and upcoming flight usage
+    alt Invalid endpoints, duplicate route or endpoints in use
+        Routes --> Screen : validation error
+        Screen --> Admin : show reason and retain form
+    else Route is valid
+        Routes -> DB : save route using its stable key
+        Routes --> Screen : refreshed route list
+        Screen --> Admin : display saved route
+    end
+else Retire a route
+    Admin -> Screen : select route and confirm retirement
+    Screen -> Routes : retireRoute(routeKey)
+    Routes -> DB : check for upcoming flights using this route
+    alt Upcoming flights still use route
+        Routes --> Screen : retirement blocked
+        Screen --> Admin : show reason
+    else Route eligible for retirement
+        Routes -> DB : mark route inactive and retain history
+        Routes --> Screen : refreshed route list
+        Screen --> Admin : display inactive status
+    end
+end
+@enduml

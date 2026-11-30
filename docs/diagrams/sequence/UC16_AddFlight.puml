@@ -1,0 +1,48 @@
+@startuml UC16_AddFlight
+title UC16 - Add Flight
+skinparam style strictuml
+skinparam responseMessageBelowArrow true
+
+actor "Administrator" as Admin
+boundary "AdminDashboardPanel" as Dashboard
+boundary "FlightEditorDialog" as Editor
+control "FlightDao" as Flights
+participant "FlightDetails" as Details
+database "MySQL" as DB
+
+Admin -> Dashboard : Add Flight
+Dashboard -> Editor : open blank form
+alt Administrator cancels
+    Admin -> Editor : Cancel
+    Editor --> Dashboard : close dialog
+    Dashboard -> Flights : listActive()
+else Administrator saves
+    Admin -> Editor : enter details and save
+    Editor -> Editor : parse form fields
+    alt Fields cannot be parsed
+        Editor --> Admin : show format error
+    else Fields parsed
+        Editor -> Details : create flight details
+        Editor -> Flights : insert(details)
+        Flights -> Details : validate()
+        alt Invalid details
+            Flights --> Editor : validation error
+            Editor --> Admin : show error and keep form open
+        else Valid details
+            Flights -> DB : insert active flight
+            alt Duplicate code or database error
+                DB --> Flights : insert rejected
+                Flights --> Editor : save error
+                Editor --> Admin : show error and keep form open
+            else Flight saved
+                DB --> Flights : generated stable flight key
+                Flights --> Editor : saved
+                Editor --> Dashboard : close dialog
+                Dashboard -> Flights : listActive()
+                Flights --> Dashboard : active flights
+                Dashboard --> Admin : show new flight
+            end
+        end
+    end
+end
+@enduml

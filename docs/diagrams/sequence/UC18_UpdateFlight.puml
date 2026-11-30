@@ -1,0 +1,63 @@
+@startuml UC18_UpdateFlight
+title UC18 - Update Flight
+skinparam style strictuml
+skinparam responseMessageBelowArrow true
+
+actor "Administrator" as Admin
+boundary "AdminDashboardPanel" as Dashboard
+boundary "FlightEditorDialog" as Editor
+control "FlightDao" as Flights
+participant "FlightDetails" as Details
+database "MySQL" as DB
+
+Admin -> Dashboard : Update Flight
+Dashboard -> Dashboard : selectedFlight()
+alt No flight selected
+    Dashboard --> Admin : prompt for a selection
+else Flight selected
+    Dashboard -> Editor : open form with existing details
+    alt Administrator cancels
+        Admin -> Editor : Cancel
+        Editor --> Dashboard : close dialog
+        Dashboard -> Flights : listActive()
+    else Administrator saves
+        Admin -> Editor : edit details and save
+        Editor -> Editor : parse form fields
+        alt Fields cannot be parsed
+            Editor --> Admin : show format error
+        else Fields parsed
+            Editor -> Details : create updated details
+            Editor -> Flights : update(stableFlightKey, details)
+            Flights -> Details : validate()
+            alt Invalid details
+                Flights --> Editor : validation error
+                Editor --> Admin : show error and keep form open
+            else Valid details
+                group Database transaction
+                    Flights -> DB : lock flight and count confirmed bookings
+                    alt Flight inactive or capacity too low
+                        Flights --> Editor : update rejected
+                    else Flight can be updated
+                        Flights -> DB : update details under the existing key
+                        alt Duplicate code or database error
+                            Flights -> DB : roll back
+                            Flights --> Editor : save error
+                        else Write succeeds
+                            Flights -> DB : commit
+                            Flights --> Editor : saved
+                        end
+                    end
+                end
+                alt Update saved
+                    Editor --> Dashboard : close dialog
+                    Dashboard -> Flights : listActive()
+                    Flights --> Dashboard : active flights
+                    Dashboard --> Admin : show updated flight
+                else Update rejected
+                    Editor --> Admin : show error and keep form open
+                end
+            end
+        end
+    end
+end
+@enduml

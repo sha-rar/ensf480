@@ -14,8 +14,9 @@ section { break-inside: avoid; margin-block: 2rem; }
 <p>ENSF 480 Group 23</p>
 <p>The primary actor is the System Administrator. Each scenario starts after a successful administrator login, with the <u>AdminDashboardPanel</u> open. Single underlines indicate candidate objects. Double underlines indicate candidate operations.</p>
 
-<section>
+<section id="uc16">
 <h2>UC16 Add Flight</h2>
+<p><a href="../diagrams/sequence/images/UC16_AddFlight.png">View the Add Flight sequence diagram</a></p>
 <ol>
 <li>The administrator selects Add Flight. The <u>AdminDashboardPanel</u> invokes <span class="operation">addFlight()</span> to open a blank <u>FlightEditorDialog</u>.</li>
 <li>The administrator enters a flight code, origin, destination, departure date and time, airline, CAD price, and seat capacity. They may enter a duration and arrival time.</li>
@@ -25,8 +26,9 @@ section { break-inside: avoid; margin-block: 2rem; }
 <p><strong>Alternate flows.</strong> Cancel closes the form without saving. If a value is invalid, the flight code is already in use, or the database write fails, the form stays open with an error and the administrator can correct the details or retry.</p>
 </section>
 
-<section>
+<section id="uc17">
 <h2>UC17 Remove Flight</h2>
+<p><a href="../diagrams/sequence/images/UC17_RemoveFlight.png">View the Remove Flight sequence diagram</a></p>
 <ol>
 <li>The administrator selects an active <u>Flight</u> and chooses Remove Flight. The <u>AdminDashboardPanel</u> invokes <span class="operation">removeFlight()</span> and asks for confirmation.</li>
 <li>On confirmation, the <u>FlightDao</u> invokes <span class="operation">archive()</span> using the flight's stable key.</li>
@@ -36,14 +38,39 @@ section { break-inside: avoid; margin-block: 2rem; }
 <p><strong>Postcondition.</strong> The archived flight is hidden from search and its booking history remains accessible.</p>
 </section>
 
-<section>
+<section id="uc18">
 <h2>UC18 Update Flight</h2>
+<p><a href="../diagrams/sequence/images/UC18_UpdateFlight.png">View the Update Flight sequence diagram</a></p>
 <ol>
 <li>The administrator selects an active <u>Flight</u> and chooses Update Flight. The <u>AdminDashboardPanel</u> invokes <span class="operation">updateFlight()</span> and displays the current <u>FlightDetails</u> in the <u>FlightEditorDialog</u>.</li>
 <li>The administrator edits the details and selects Save. The <u>FlightDao</u> invokes <span class="operation">update()</span> using the same database key and invokes <span class="operation">validate()</span> on the new details.</li>
 <li>The database saves the changes. The dialog closes and the dashboard invokes <span class="operation">refreshFlights()</span> to show the updated flight.</li>
 </ol>
 <p><strong>Alternate flows.</strong> A missing selection prompts the administrator to choose a flight. Cancel discards the edits. Invalid details, a duplicate public code, capacity below the confirmed booking count, a flight that became inactive, or a database failure leaves the previous record intact and shows an error.</p>
+</section>
+
+<section id="uc19">
+<h2>UC19 Manage Routes</h2>
+<p><strong>Proposed workflow.</strong> <a href="../diagrams/sequence/images/UC19_ManageRoutes.png">View the Manage Routes sequence diagram</a></p>
+<ol>
+<li>The administrator selects Manage Routes. The system invokes <span class="operation">listRoutes()</span> to show each <u>Route</u>, its origin and destination, and its active status.</li>
+<li>To create or edit a <u>Route</u>, the administrator enters the origin and destination and selects Save. The system invokes <span class="operation">saveRoute()</span> and verifies that the endpoints differ, the active route is unique in that direction, and any endpoint changes are compatible with upcoming <u>Flight</u> assignments.</li>
+<li>If the details are valid, the system saves the route and refreshes the list. An edit keeps the existing route key.</li>
+<li>To take a route out of service, the administrator selects it and confirms retirement. The system invokes <span class="operation">retireRoute()</span> and marks the <u>Route</u> inactive when no upcoming <u>Flight</u> uses it. Historical flights retain their recorded itineraries.</li>
+</ol>
+<p><strong>Alternate flows.</strong> Invalid or duplicate endpoints leave the form open for correction. If an upcoming flight uses a route, the administrator must reassign or remove the affected flight before changing the endpoints or retiring the route. Cancelling leaves the route unchanged. If saving fails, the system reports the error and retains the previous record.</p>
+</section>
+
+<section id="uc20">
+<h2>UC20 Manage Aircraft</h2>
+<p><strong>Proposed workflow.</strong> <a href="../diagrams/sequence/images/UC20_ManageAircraft.png">View the Manage Aircraft sequence diagram</a></p>
+<ol>
+<li>The administrator selects Manage Aircraft. The system invokes <span class="operation">listAircraft()</span> to show each <u>Aircraft</u>, its registration, model, seat capacity, and active status.</li>
+<li>To add or edit an <u>Aircraft</u>, the administrator enters its registration, model, and seat capacity and selects Save. The system invokes <span class="operation">saveAircraft()</span> and checks the registration is unique and capacity is a positive whole number. For an edit, it also checks that capacity covers the published seat count of every assigned upcoming <u>Flight</u>.</li>
+<li>If validation passes, the system saves the aircraft record and refreshes the list. An edit keeps the existing aircraft key.</li>
+<li>To take an aircraft out of service, the administrator selects it and confirms retirement. The system invokes <span class="operation">retireAircraft()</span> and marks the <u>Aircraft</u> inactive when it has no upcoming assignments. Historical flights retain their aircraft records.</li>
+</ol>
+<p><strong>Alternate flows.</strong> Invalid fields or a duplicate registration leave the form open for correction. A capacity conflict or an upcoming assignment blocks the relevant change and the system shows the reason. Cancelling leaves the record unchanged. If saving fails, the system reports the error and retains the previous record.</p>
 </section>
 </body>
 </html>

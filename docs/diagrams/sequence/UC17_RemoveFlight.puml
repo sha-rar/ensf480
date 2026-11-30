@@ -1,0 +1,52 @@
+@startuml UC17_RemoveFlight
+title UC17 - Remove Flight
+skinparam style strictuml
+skinparam responseMessageBelowArrow true
+
+actor "Administrator" as Admin
+boundary "AdminDashboardPanel" as Dashboard
+control "FlightDao" as Flights
+control "BookingDao" as Bookings
+database "MySQL" as DB
+
+Admin -> Dashboard : Remove Flight
+Dashboard -> Dashboard : selectedFlight()
+alt No flight selected
+    Dashboard --> Admin : prompt for a selection
+else Flight selected
+    Dashboard --> Admin : ask for confirmation
+    alt Administrator declines
+        Admin -> Dashboard : Cancel
+    else Administrator confirms
+        Admin -> Dashboard : Confirm removal
+        Dashboard -> Flights : archive(flightKey)
+        group Database transaction
+            Flights -> DB : lock the flight and check its status
+            alt Flight missing or already inactive
+                Flights --> Dashboard : false
+            else Upcoming flight with confirmed bookings
+                Flights --> Dashboard : removal blocked
+            else Eligible for removal
+                Flights -> Bookings : cancelPendingForFlight(connection, key)
+                Bookings -> DB : cancel awaiting-payment bookings
+                Flights -> DB : set flight inactive
+                alt Database write fails
+                    DB --> Flights : write error
+                    Flights -> DB : roll back
+                    Flights --> Dashboard : removal failed
+                else Both writes succeed
+                    Flights -> DB : commit
+                    Flights --> Dashboard : true
+                end
+            end
+        end
+        alt Removed or already inactive
+            Dashboard -> Flights : listActive()
+            Flights --> Dashboard : active flights
+            Dashboard --> Admin : show result and refreshed list
+        else Removal blocked or failed
+            Dashboard --> Admin : show reason
+        end
+    end
+end
+@enduml

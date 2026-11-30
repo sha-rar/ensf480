@@ -1,0 +1,43 @@
+@startuml UC20_ManageAircraft
+title UC20 - Manage Aircraft (proposed)
+skinparam style strictuml
+skinparam responseMessageBelowArrow true
+
+actor "Administrator" as Admin
+boundary "Aircraft management screen" as Screen
+control "Aircraft catalog" as Aircraft
+database "MySQL" as DB
+
+Admin -> Screen : Manage Aircraft
+Screen -> Aircraft : listAircraft()
+Aircraft -> DB : read aircraft records
+DB --> Aircraft : aircraft and active status
+Aircraft --> Screen : aircraft list
+
+alt Add or edit aircraft
+    Admin -> Screen : enter registration, model and seat capacity
+    Admin -> Screen : Save
+    Screen -> Aircraft : saveAircraft(aircraftDetails)
+    Aircraft -> DB : check registration and upcoming assignments
+    alt Duplicate registration, invalid data or capacity conflict
+        Aircraft --> Screen : validation error
+        Screen --> Admin : show reason and retain form
+    else Aircraft details are valid
+        Aircraft -> DB : save aircraft using its stable key
+        Aircraft --> Screen : refreshed aircraft list
+        Screen --> Admin : display saved aircraft
+    end
+else Retire aircraft
+    Admin -> Screen : select aircraft and confirm retirement
+    Screen -> Aircraft : retireAircraft(aircraftKey)
+    Aircraft -> DB : check for upcoming assignments
+    alt Aircraft assigned to an upcoming flight
+        Aircraft --> Screen : retirement blocked
+        Screen --> Admin : show reason
+    else Aircraft eligible for retirement
+        Aircraft -> DB : mark aircraft inactive and retain history
+        Aircraft --> Screen : refreshed aircraft list
+        Screen --> Admin : display inactive status
+    end
+end
+@enduml
