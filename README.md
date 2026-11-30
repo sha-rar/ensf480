@@ -14,7 +14,7 @@ java -cp "FlightManager.jar;lib/*" Main
 
 ## Group Members
 * Paolo Abad ( | paolo.abad@ucalgary.ca)
-* Sarvesh Vettrivelan ( 30242015| sarvesh.vettrivelan@ucalgary.ca)
+* Sarvesh Vettrivelan (30242015 | sarvesh.vettrivelan@ucalgary.ca)
 * Sharar Masud (30205753 | sharar.masud@ucalgary.ca)
 * Steven Wu (30250197 | steven.wu@ucalgary.ca)
 
