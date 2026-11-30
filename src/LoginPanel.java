@@ -6,7 +6,8 @@ public class LoginPanel extends Panel {
     private TextField passwordField = new TextField(20);
     private Label status = new Label(" ");
 
-    public LoginPanel(LoginManager loginManager, Runnable onAdminLogin, Runnable onMemberLogin, Runnable onRegister) {
+    public LoginPanel(LoginManager loginManager, Runnable onAdminLogin, Runnable onAgentLogin,
+            Runnable onMemberLogin, Runnable onRegister) {
 
         setLayout(new BorderLayout(10, 12));
 
@@ -64,6 +65,8 @@ public class LoginPanel extends Panel {
 
             if (loginManager.isAdministrator(role)) {
                 onAdminLogin.run();
+            } else if (loginManager.isFlightAgent(role)) {
+                onAgentLogin.run();
             } else {
                 onMemberLogin.run();
             }

@@ -7,7 +7,7 @@ skinparam responseMessageBelowArrow true
 autonumber
 
 actor "User" as User
-boundary ":CustomerDashboardPanel /\n:AdminDashboardPanel" as DP
+boundary ":CustomerDashboardPanel /\n:AdminDashboardPanel /\n:AgentDashboardPanel" as DP
 control "Main" as Main
 control ":PromotionManager" as PM
 control ":LoginManager" as LM
@@ -18,7 +18,7 @@ activate DP
 DP -> Main : onLogout.run()
 activate Main
 
-Main -> Main : currentCustomer = null
+Main -> Main : currentCustomer = null\nagentCustomer = null
 
 opt a customer dashboard is open
     note over Main, PM : Observer pattern: dashboard unsubscribes from promotions
@@ -35,7 +35,7 @@ deactivate LM
 
 Main -> Main : showLogin()
 create LP
-Main -> LP : new LoginPanel(loginManager, onAdminLogin,\nonMemberLogin, onRegister)
+Main -> LP : new LoginPanel(loginManager, onAdminLogin,\nonAgentLogin, onMemberLogin, onRegister)
 Main -> Main : showPanel(loginPanel)
 deactivate Main
 deactivate DP

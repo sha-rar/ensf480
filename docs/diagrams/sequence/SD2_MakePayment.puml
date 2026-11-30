@@ -20,7 +20,11 @@ database "FlightManager DB" as DB
 == Open payment (after Make Reservation, or "Pay" in My Bookings) ==
 -> Main : showPayment(details)
 activate Main
-Main -> Main : loadCurrentCustomer()
+alt a Flight Agent is paying for a customer (agentCustomer != null)
+    Main -> Main : customer = agentCustomer
+else customer is paying
+    Main -> Main : customer = loadCurrentCustomer()
+end
 Main -> BD : paymentAccess(details.booking())
 activate BD
 create B

@@ -17,6 +17,20 @@ class AdminDashboardPanel <<boundary>> {
   - refreshFlights(message : String) : void
 }
 
+class AgentDashboardPanel <<boundary>> {
+  - customerManager : CustomerManager
+  - flights : FlightDao
+  - customerList : java.awt.List
+  - details : TextArea
+  - status : Label
+  - viewBookings : Button
+  - listedCustomers : List<Customer>
+  - refreshCustomers() : void
+  - selectedCustomer() : Customer
+  - showCustomerInfo() : void
+  - showSchedule() : void
+}
+
 class Booking <<entity>> <<record>> {
   - id : String
   - customerId : int
@@ -102,7 +116,8 @@ class Customer <<entity>> {
 }
 
 ' Layout only (no relationships): alphabetical, left to right, top to bottom
-AdminDashboardPanel -[hidden]right- Booking
+AdminDashboardPanel -[hidden]right- AgentDashboardPanel
+AgentDashboardPanel -[hidden]right- Booking
 Booking -[hidden]right- BookingStatus
 AdminDashboardPanel -[hidden]down- BookingDao
 BookingDao -[hidden]right- BookingDetails

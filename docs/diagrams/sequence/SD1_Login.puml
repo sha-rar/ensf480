@@ -14,6 +14,8 @@ participant ":DatabaseManager\n<<singleton>>" as DBM
 database "FlightManager DB" as DB
 control "Main" as Main
 boundary ":AdminDashboardPanel" as ADP
+boundary ":AgentDashboardPanel" as AGP
+control ":CustomerManager" as CM
 boundary ":CustomerDashboardPanel" as CDP
 control ":PromotionManager" as PM
 
@@ -58,6 +60,12 @@ else login valid
     activate LM
     LM --> LP : true / false
     deactivate LM
+    opt not Administrator
+        LP -> LM : isFlightAgent(role)
+        activate LM
+        LM --> LP : true / false
+        deactivate LM
+    end
 
     alt Administrator
         LP -> Main : onAdminLogin.run()
@@ -69,6 +77,23 @@ else login valid
         create ADP
         Main -> ADP : new AdminDashboardPanel(userName, onLogout)
         Main -> Main : showPanel(adminDashboard)
+        deactivate Main
+    else Flight Agent (isFlightAgent(role) == true)
+        LP -> Main : onAgentLogin.run()
+        activate Main
+        Main -> LM : getCurrentUserName()
+        activate LM
+        LM --> Main : userName
+        deactivate LM
+        create AGP
+        Main -> AGP : new AgentDashboardPanel(userName, customerManager,\nflights, onViewBookings, onLogout)
+        activate AGP
+        AGP -> CM : listCustomers()
+        activate CM
+        CM --> AGP : List<Customer>
+        deactivate CM
+        deactivate AGP
+        Main -> Main : showPanel(agentDashboard)
         deactivate Main
     else Member
         LP -> Main : onMemberLogin.run()
