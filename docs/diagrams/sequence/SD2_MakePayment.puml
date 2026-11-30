@@ -7,23 +7,34 @@ skinparam responseMessageBelowArrow true
 autonumber
 
 actor "Customer" as User
+control "Main" as Main
+control ":BookingDao" as BD
 boundary ":PaymentPanel" as PP
 control ":PaymentManager" as PM
 participant "strategy :\nPaymentStrategy\n<<interface>>" as S
-entity "customer :\nCustomer" as C
-entity "booking :\nBookingPaymentAccess\n<<interface>>" as B
+control "booking :\nDatabaseBookingPaymentAccess" as B
 entity ":Payment" as P
+control ":PaymentDao" as PD
+database "FlightManager DB" as DB
 
-== Show amount due ==
-PP -> B : getBookingId()
-activate B
-B --> PP : bookingId
-deactivate B
-PP -> B : getAmountDue()
-activate B
-B --> PP : amountDue
-deactivate B
-PP -> PP : show booking and amount due
+== Open payment (after Make Reservation, or "Pay" in My Bookings) ==
+-> Main : showPayment(details)
+activate Main
+Main -> Main : loadCurrentCustomer()
+Main -> BD : paymentAccess(details.booking())
+activate BD
+create B
+BD -> B : new DatabaseBookingPaymentAccess(booking, payments)
+BD --> Main : booking : BookingPaymentAccess
+deactivate BD
+create PM
+Main -> PM : new PaymentManager()
+create PP
+Main -> PP : new PaymentPanel(paymentManager, customer, booking,\ndetails.flight(), onSuccess, onCancel)
+PP -> B : getBookingId(), getAmountDue()
+PP -> PP : show booking, itinerary and amount due
+Main -> Main : showPanel(paymentPanel)
+deactivate Main
 
 == Pay ==
 User -> PP : choose payment method\nclick "Confirm Payment"
@@ -44,21 +55,8 @@ PP -> PM : processPayment(customer, booking)
 activate PM
 
 PM -> B : getCustomerId()
-activate B
-B --> PM : customerId
-deactivate B
-PM -> C : getCustomerId()
-activate C
-C --> PM : customerId
-deactivate C
 PM -> B : isAwaitingPayment()
-activate B
-B --> PM : true / false
-deactivate B
 PM -> B : getAmountDue()
-activate B
-B --> PM : amount
-deactivate B
 
 alt customer or booking is null, not the customer's booking,\nnot awaiting payment, no strategy, or amount < 0
     PM --> PP : throw IllegalArgumentException(message)
@@ -78,19 +76,29 @@ else checks pass
         PP -> PP : show "Payment failed. Please try again."
     else payment approved
         PM -> S : getMethodName()
-        activate S
         S --> PM : methodName
-        deactivate S
         create P
         PM -> P : new Payment(0, bookingId, customerId, amount, methodName)
         PM -> B : savePaymentAndConfirmBooking(payment)
         activate B
+        B -> PD : savePaymentAndConfirmBooking(payment, flightKey)
+        activate PD
+        group inTransaction (DatabaseManager)
+            PD -> PD : re-check booking: same customer and flight,\nstill AWAITING_PAYMENT, amount matches fare,\nflight still bookable
+            PD -> DB : INSERT INTO PAYMENTS (BookingID, Amount, Method, PaidAt)
+            DB --> PD : paymentId
+            PD -> DB : UPDATE BOOKINGS SET Status = 'CONFIRMED'
+        end
+        PD --> B : paymentId
+        deactivate PD
         B --> PM : paymentId
         deactivate B
-        PM -> P : setPaymentId(paymentId)
-        PM -> PM : add payment to payment history
         PM --> PP : true
-        PP -> PP : disable buttons, show\n"Payment successful! Your booking is confirmed."
+        PP -> PP : show "Payment successful!\nYour booking is confirmed."
+        PP -> Main : onSuccess.run()
+        activate Main
+        Main -> Main : showBookings("Booking confirmed. Reference: " + bookingId)
+        deactivate Main
     end
 end
 deactivate PM

@@ -9,6 +9,7 @@ autonumber
 actor "User" as User
 boundary ":LoginPanel" as LP
 control ":LoginManager" as LM
+control ":UserDao" as UD
 participant ":DatabaseManager\n<<singleton>>" as DBM
 database "FlightManager DB" as DB
 control "Main" as Main
@@ -16,33 +17,42 @@ boundary ":AdminDashboardPanel" as ADP
 boundary ":CustomerDashboardPanel" as CDP
 control ":PromotionManager" as PM
 
-User -> LP : enter userName, passWord\nclick "Login"
+note over LM, DBM
+  Singleton: LoginManager got its UserDao from
+  DatabaseManager.getInstance().users() when it was created.
+end note
+
+User -> LP : enter email, password\nclick "Login"
 activate LP
 
 LP -> LM : validateLogin(userName, passWord)
 activate LM
 
-alt userName or passWord is empty
+alt email or password is empty
     LM --> LP : null
 else fields filled in
-    LM -> DBM : validateLogin(userName, passWord)
+    LM -> UD : authenticate(login, password)
+    activate UD
+    UD -> DBM : openConnection()
     activate DBM
-    DBM -> DB : SELECT Role FROM USER_INFO\nWHERE UserName = ? AND PassWord = ?
-    activate DB
-    DB --> DBM : Role / no row
-    deactivate DB
-    DBM --> LM : role / null
+    DBM --> UD : connection
     deactivate DBM
+    UD -> DB : SELECT UserID, Role FROM USER_INFO\nWHERE (Email = ? OR UserName = ?) AND PassWord = ?
+    activate DB
+    DB --> UD : UserID, Role / no row
+    deactivate DB
+    UD --> LM : AuthenticatedUser(id, role) / null
+    deactivate UD
 
-    opt role != null
-        LM -> LM : save currentUserName, currentRole
+    opt user != null
+        LM -> LM : save currentUserName,\ncurrentRole, currentUserId
     end
     LM --> LP : role / null
 end
 deactivate LM
 
 alt role == null
-    LP -> LP : show "Invalid username or password."
+    LP -> LP : show "Invalid email or password."
 else login valid
     LP -> LM : isAdministrator(role)
     activate LM
@@ -67,8 +77,12 @@ else login valid
         activate LM
         LM --> Main : userName
         deactivate LM
+        Main -> LM : isMember(getCurrentRole())
+        activate LM
+        LM --> Main : canBook
+        deactivate LM
         create CDP
-        Main -> CDP : new CustomerDashboardPanel(userName, onViewPromotions, onLogout)
+        Main -> CDP : new CustomerDashboardPanel(userName, canBook, onBrowseFlights,\nonViewBookings, onViewProfile, onViewPromotions, onLogout)
 
         note over Main, PM : Observer pattern: dashboard subscribes to promotions
         Main -> PM : addObserver(customerDashboard)

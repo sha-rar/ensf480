@@ -4,59 +4,109 @@ title Class Diagram - Overview (classes, relationships, multiplicities, stereoty
 hide members
 hide empty members
 skinparam classAttributeIconSize 0
-skinparam nodesep 60
-skinparam ranksep 70
+skinparam nodesep 45
+skinparam ranksep 65
 
-  class LoginPanel <<boundary>>
-  class RegistrationPanel <<boundary>>
-  interface "RegistrationPanel.AccountCreator" as AccountCreator <<interface>>
-  class AdminDashboardPanel <<boundary>>
-  class CustomerDashboardPanel <<boundary>>
-  class CustomerPanel <<boundary>>
-  class PaymentPanel <<boundary>>
-  class PromotionPanel <<boundary>>
+' ================= Boundary (presentation) =================
+class LoginPanel <<boundary>>
+class RegistrationPanel <<boundary>>
+interface "RegistrationPanel.AccountCreator" as AccountCreator <<interface>>
+class AdminDashboardPanel <<boundary>>
+class FlightEditorDialog <<boundary>>
+interface "FlightEditorDialog.SaveFlight" as SaveFlight <<interface>>
+class CustomerDashboardPanel <<boundary>>
+class CustomerPanel <<boundary>>
+class FlightSearchPanel <<boundary>>
+interface "FlightSearchPanel.FlightSelection" as FlightSelection <<interface>>
+class BookingHistoryPanel <<boundary>>
+class PaymentPanel <<boundary>>
+class PromotionPanel <<boundary>>
 
-  class Main <<control>>
-  class LoginManager <<control>>
-  class CustomerManager <<control>>
-  class PaymentManager <<control>>
-  class PromotionManager <<control>>
+' ================= Control =================
+class Main <<control>>
+class LoginManager <<control>>
+class CustomerManager <<control>>
+class PaymentManager <<control>>
+class PromotionManager <<control>>
+interface PaymentStrategy <<interface>>
+class CreditCardPayment 
+class DebitCardPayment 
+class CashPayment 
+interface PromotionObserver <<interface>>
+interface BookingPaymentAccess <<interface>>
 
-  interface PaymentStrategy <<interface>>
-  class CreditCardPayment 
-  class DebitCardPayment 
-  class CashPayment 
+' ================= Data access =================
+class DatabaseManager <<control>> <<singleton>>
+interface "DatabaseManager.Transaction<T>" as Transaction <<interface>>
+class UserDao <<control>>
+class FlightDao <<control>>
+class BookingDao <<control>>
+class PaymentDao <<control>>
+class DatabaseBookingPaymentAccess <<control>>
 
-  interface PromotionObserver <<interface>>
-  interface BookingPaymentAccess <<interface>>
-
-  class Customer <<entity>>
-  class Payment <<entity>>
-
-  class DatabaseManager <<control>> <<singleton>>
+' ================= Entity =================
+class Customer <<entity>>
+class Payment <<entity>>
+class Flight <<entity>> <<record>>
+class FlightDetails <<entity>> <<record>>
+class Booking <<entity>> <<record>>
+enum "Booking.Status" as BookingStatus <<entity>>
+class "BookingDao.BookingDetails" as BookingDetails <<entity>> <<record>>
+class "UserDao.AuthenticatedUser" as AuthenticatedUser <<entity>> <<record>>
 
 ' ---------- Main (application controller) ----------
-Main "1" --> "1" LoginManager
-Main "1" --> "1" PromotionManager
+Main "1" --> "1" LoginManager : loginManager
+Main "1" --> "1" CustomerManager : customerManager
+Main "1" --> "1" PromotionManager : promotionManager
+Main "1" --> "0..1" Customer : currentCustomer
 Main "1" --> "0..1" CustomerDashboardPanel : customerDashboard
 Main ..> LoginPanel : <<create>>
+Main ..> RegistrationPanel : <<create>>
 Main ..> AdminDashboardPanel : <<create>>
+Main ..> CustomerPanel : <<create>>
+Main ..> FlightSearchPanel : <<create>>
+Main ..> BookingHistoryPanel : <<create>>
+Main ..> PaymentPanel : <<create>>
 Main ..> PromotionPanel : <<create>>
+Main ..> PaymentManager : <<create>>
 Main ..> DatabaseManager : getInstance()
+Main ..> BookingDao
 
-' ---------- Login ----------
+' ---------- Login / registration ----------
 LoginPanel ..> LoginManager
-LoginManager "1" --> "1" DatabaseManager : db
+LoginManager "1" --> "1" UserDao : users
+LoginManager ..> AuthenticatedUser
+RegistrationPanel ..> CustomerManager
+RegistrationPanel +-- AccountCreator
+RegistrationPanel ..> AccountCreator
 
-' ---------- Singleton ----------
-DatabaseManager "1" --> "1" DatabaseManager : onlyInstance
+' ---------- Customer management ----------
+CustomerManager "1" --> "1" UserDao : users
+CustomerManager ..> Customer
+CustomerPanel ..> CustomerManager
+CustomerPanel ..> Customer
 
-' ---------- Observer ----------
+' ---------- Flight management (admin) ----------
+AdminDashboardPanel "1" --> "1" FlightDao : flights
+AdminDashboardPanel "1" --> "0..*" Flight : listedFlights
+AdminDashboardPanel ..> FlightEditorDialog : <<create>>
+FlightEditorDialog +-- SaveFlight
+FlightEditorDialog ..> FlightDetails
+
+' ---------- Flight search / booking ----------
+FlightSearchPanel "1" --> "1" FlightDao : flights
+FlightSearchPanel "1" --> "0..*" Flight : matches
+FlightSearchPanel "1" --> "0..1" Booking : bookingToChange
+FlightSearchPanel +-- FlightSelection
+BookingHistoryPanel "1" --> "1" BookingDao : bookings
+BookingHistoryPanel "1" --> "0..*" BookingDetails : history
+
+' ---------- Observer pattern ----------
 PromotionManager "1" o--> "0..*" PromotionObserver : observers
 CustomerDashboardPanel ..|> PromotionObserver
 PromotionPanel ..> PromotionManager
 
-' ---------- Strategy ----------
+' ---------- Strategy pattern ----------
 PaymentManager "1" --> "0..1" PaymentStrategy : paymentStrategy
 CreditCardPayment ..|> PaymentStrategy
 DebitCardPayment ..|> PaymentStrategy
@@ -65,18 +115,45 @@ CashPayment ..|> PaymentStrategy
 ' ---------- Payment ----------
 PaymentPanel ..> PaymentManager
 PaymentPanel ..> PaymentStrategy : createStrategy()
-PaymentPanel ..> Customer
 PaymentPanel ..> BookingPaymentAccess
-PaymentManager "1" o--> "0..*" Payment : payments
-PaymentManager ..> Customer
+PaymentPanel ..> Customer
+PaymentPanel ..> FlightDetails
 PaymentManager ..> BookingPaymentAccess
+PaymentManager ..> Customer
+PaymentManager ..> Payment : <<create>>
 BookingPaymentAccess ..> Payment
+DatabaseBookingPaymentAccess ..|> BookingPaymentAccess
+DatabaseBookingPaymentAccess "1" --> "1" Booking : booking
+DatabaseBookingPaymentAccess "1" --> "1" PaymentDao : payments
 
-' ---------- Customer management ----------
-CustomerManager "1" o--> "0..*" Customer : customers
-CustomerPanel ..> CustomerManager
-CustomerPanel ..> Customer
-RegistrationPanel ..> CustomerManager
-RegistrationPanel +-- AccountCreator
+' ---------- Singleton + data access ----------
+DatabaseManager "1" --> "1" DatabaseManager : INSTANCE
+DatabaseManager +-- Transaction
+DatabaseManager "1" *--> "1" UserDao : users
+DatabaseManager "1" *--> "1" FlightDao : flights
+DatabaseManager "1" *--> "1" BookingDao : bookings
+DatabaseManager "1" *--> "1" PaymentDao : payments
+UserDao "1" --> "1" DatabaseManager : database
+FlightDao "1" --> "1" DatabaseManager : database
+BookingDao "1" --> "1" DatabaseManager : database
+PaymentDao "1" --> "1" DatabaseManager : database
+UserDao +-- AuthenticatedUser
+UserDao ..> Customer
+FlightDao ..> Flight
+FlightDao ..> BookingDao
+BookingDao +-- BookingDetails
+BookingDao ..> Booking
+BookingDao ..> FlightDao
+BookingDao ..> DatabaseBookingPaymentAccess : <<create>>
+PaymentDao ..> Payment
+PaymentDao ..> BookingDao
+PaymentDao ..> FlightDao
+
+' ---------- Entities ----------
+Flight "1" *--> "1" FlightDetails : details
+Booking +-- BookingStatus
+Booking "0..*" --> "1" BookingStatus : status
+BookingDetails "1" --> "1" Booking : booking
+BookingDetails "1" --> "1" FlightDetails : flight
 
 @enduml

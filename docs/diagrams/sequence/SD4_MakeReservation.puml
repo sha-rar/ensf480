@@ -1,0 +1,86 @@
+@startuml SD4_MakeReservation
+title Sequence Diagram 4 - Make Reservation (search, select and book a flight)
+
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+autonumber
+
+actor "Customer" as User
+boundary ":CustomerDashboardPanel" as CDP
+control "Main" as Main
+participant ":DatabaseManager\n<<singleton>>" as DBM
+boundary ":FlightSearchPanel" as FSP
+control ":FlightDao" as FD
+control ":BookingDao" as BD
+control ":LoginManager" as LM
+database "FlightManager DB" as DB
+
+== Open flight search ==
+User -> CDP : click "Browse Flights"
+CDP -> Main : onBrowseFlights.run()
+activate Main
+Main -> Main : showFlightSearch(null)
+Main -> DBM : getInstance()
+DBM --> Main : database
+Main -> DBM : flights()
+DBM --> Main : flightDao
+create FSP
+Main -> FSP : new FlightSearchPanel(flightDao, null, onSelect, onBack)
+Main -> Main : showPanel(flightSearchPanel)
+deactivate Main
+
+== Search flights ==
+loop until the customer picks a flight
+    User -> FSP : enter origin, destination, date, airline\nclick "Search"
+    activate FSP
+    FSP -> FSP : search()
+    FSP -> FD : search(origin, destination, date, airline)
+    activate FD
+    FD -> DB : SELECT active, future flights matching the filters\nwith available seats
+    DB --> FD : rows
+    FD --> FSP : matches : List<Flight>
+    deactivate FD
+    FSP -> FSP : list matches with fare and seats
+    deactivate FSP
+end
+
+User -> FSP : select a flight in the list
+activate FSP
+FSP -> FSP : showSelectedFlight()
+FSP -> FSP : show itinerary, airline, arrival,\nduration, fare, seats available
+deactivate FSP
+
+== Book the selected flight ==
+User -> FSP : click "Book Flight"
+activate FSP
+FSP -> FSP : flight = selectedFlight()
+FSP -> Main : onSelect.select(flight)
+activate Main
+Main -> LM : getCurrentUserId()
+LM --> Main : customerId
+Main -> BD : createWithFlight(customerId, flight.key())
+activate BD
+group inTransaction (DatabaseManager)
+    BD -> FD : lockFlight(connection, flightKey)
+    FD --> BD : flight
+    BD -> FD : requireBookable(connection, flight)
+    alt flight closed or no seats left
+        FD --> BD : throw IllegalStateException(message)
+        BD --> Main : IllegalStateException
+        Main --> FSP : IllegalStateException
+        FSP -> FSP : show error message
+    else bookable
+        BD -> DB : INSERT INTO BOOKINGS (BookingID, CustomerID, FlightKey, AmountDue)
+        note right : new booking starts as AWAITING_PAYMENT
+        BD -> BD : find(connection, id, false)
+        BD --> Main : details : BookingDao.BookingDetails\n(booking, flight details, active)
+        deactivate BD
+        Main -> Main : showPayment(details)
+        ref over Main : Sequence Diagram 2 - Make Payment\n(includes Payment Confirmation and Booking Confirmation)
+    end
+end
+deactivate Main
+deactivate FSP
+
+@enduml

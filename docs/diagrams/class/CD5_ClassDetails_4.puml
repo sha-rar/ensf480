@@ -1,29 +1,9 @@
-@startuml CD3_ClassDetails_L-R
-title Class Details (2 of 2): LoginPanel - RegistrationPanel.AccountCreator
+@startuml CD5_ClassDetails_4
+title Payment - UserDao.AuthenticatedUser
 
 skinparam classAttributeIconSize 0
 skinparam nodesep 40
 skinparam ranksep 40
-
-class LoginPanel <<boundary>> {
-  - userNameField : TextField
-  - passwordField : TextField
-  - status : Label
-}
-
-class Main <<control>> {
-  - {static} frame : Frame
-  - {static} loginManager : LoginManager
-  - {static} promotionManager : PromotionManager
-  - {static} customerDashboard : CustomerDashboardPanel
-  + {static} main(args : String[]) : void
-  - {static} showPanel(panel : Component) : void
-  - {static} showLogin() : void
-  - {static} showAdminDashboard() : void
-  - {static} showCustomerDashboard() : void
-  - {static} showPromotions() : void
-  - {static} logout() : void
-}
 
 class Payment <<entity>> {
   - paymentId : int
@@ -36,9 +16,13 @@ class Payment <<entity>> {
   + toString() : String
 }
 
+class PaymentDao <<control>> {
+  - database : DatabaseManager
+  ~ savePaymentAndConfirmBooking(payment : Payment, expectedFlightKey : int) : int
+  + history(customerId : int) : List<Payment>
+}
+
 class PaymentManager <<control>> {
-  - payments : Payment[]
-  - paymentCount : int
   - paymentStrategy : PaymentStrategy
   + setPaymentStrategy(paymentStrategy : PaymentStrategy) : void
   + processPayment(customer : Customer, booking : BookingPaymentAccess) : boolean
@@ -88,16 +72,38 @@ interface "RegistrationPanel.AccountCreator" as AccountCreator <<interface>> {
   + createAccount(name : String, email : String, phone : String, password : String) : void
 }
 
+class UserDao <<control>> {
+  - database : DatabaseManager
+  + validateLogin(login : String, password : String) : String
+  ~ authenticate(login : String, password : String) : UserDao.AuthenticatedUser
+  + insert(userName : String, password : String, role : String, name : String, email : String, phone : String, address : String) : int
+  + findCustomer(userId : int) : Customer
+  + emailExists(email : String) : boolean
+  + updateCustomer(userId : int, name : String, email : String, phone : String) : boolean
+  + deleteCustomer(userId : int) : boolean
+  + listCustomers() : ArrayList<Customer>
+  ~ updateByEmail(oldEmail : String, userName : String, password : String, name : String, email : String, phone : String, address : String) : void
+  ~ deleteByEmail(email : String) : void
+  ~ readColumns(columns : String) : ArrayList<String>
+  - {static} readCustomer(result : ResultSet) : Customer
+}
+
+class "UserDao.AuthenticatedUser" as AuthenticatedUser <<entity>> <<record>> {
+  - id : int
+  - role : String
+}
+
 ' Layout only (no relationships): alphabetical, left to right, top to bottom
-LoginPanel -[hidden]right- Main
-Main -[hidden]right- Payment
-LoginPanel -[hidden]down- PaymentManager
-PaymentManager -[hidden]right- PaymentPanel
+Payment -[hidden]right- PaymentDao
+PaymentDao -[hidden]right- PaymentManager
+Payment -[hidden]down- PaymentPanel
 PaymentPanel -[hidden]right- PaymentStrategy
-PaymentManager -[hidden]down- PromotionManager
-PromotionManager -[hidden]right- PromotionObserver
+PaymentStrategy -[hidden]right- PromotionManager
+PaymentPanel -[hidden]down- PromotionObserver
 PromotionObserver -[hidden]right- PromotionPanel
-PromotionManager -[hidden]down- RegistrationPanel
-RegistrationPanel -[hidden]right- AccountCreator
+PromotionPanel -[hidden]right- RegistrationPanel
+PromotionObserver -[hidden]down- AccountCreator
+AccountCreator -[hidden]right- UserDao
+UserDao -[hidden]right- AuthenticatedUser
 
 @enduml

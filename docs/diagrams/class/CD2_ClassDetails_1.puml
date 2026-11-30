@@ -1,0 +1,115 @@
+@startuml CD2_ClassDetails_1
+title AdminDashboardPanel - Customer
+
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 40
+
+class AdminDashboardPanel <<boundary>> {
+  - flights : FlightDao
+  - flightList : java.awt.List
+  - status : Label
+  - listedFlights : List<Flight>
+  - addFlight() : void
+  - updateFlight() : void
+  - removeFlight() : void
+  - selectedFlight() : Flight
+  - refreshFlights(message : String) : void
+}
+
+class Booking <<entity>> <<record>> {
+  - id : String
+  - customerId : int
+  - flightKey : int
+  - amountDue : BigDecimal
+  - status : Booking.Status
+  - createdAt : LocalDateTime
+}
+
+enum "Booking.Status" as BookingStatus <<entity>> {
+  AWAITING_PAYMENT
+  CONFIRMED
+  CANCELLED
+}
+
+class BookingDao <<control>> {
+  - database : DatabaseManager
+  + create(customerId : int, flightKey : int) : Booking
+  + createWithFlight(customerId : int, flightKey : int) : BookingDao.BookingDetails
+  + find(bookingId : String) : Booking
+  + history(customerId : int) : List<Booking>
+  + historyWithFlights(customerId : int) : List<BookingDao.BookingDetails>
+  + cancel(id : String, customerId : int) : boolean
+  + changeFlight(id : String, customerId : int, newFlightKey : int) : Booking
+  + paymentAccess(booking : Booking) : BookingPaymentAccess
+  - {static} requireChangeable(booking : Booking, flight : Flight) : void
+  ~ {static} find(connection : Connection, id : String, lock : boolean) : Booking
+  ~ {static} lockUnchangedBooking(connection : Connection, snapshot : Booking) : Booking
+  ~ {static} setStatus(connection : Connection, id : String, status : Booking.Status) : void
+  ~ {static} cancelPendingForFlight(connection : Connection, key : int) : void
+  - {static} readBooking(result : ResultSet) : Booking
+}
+
+class "BookingDao.BookingDetails" as BookingDetails <<entity>> <<record>> {
+  - booking : Booking
+  - flight : FlightDetails
+  - active : boolean
+}
+
+class BookingHistoryPanel <<boundary>> {
+  - bookings : BookingDao
+  - customerId : int
+  - bookingList : java.awt.List
+  - details : TextArea
+  - status : Label
+  - historyError : Label
+  - pay : Button
+  - change : Button
+  - cancel : Button
+  - history : List<BookingDao.BookingDetails>
+  - loadHistory(message : String) : void
+  - selectedEntry() : BookingDao.BookingDetails
+  - showSelectedBooking() : void
+  - cancelBooking() : void
+  - {static} statusText(booking : Booking) : String
+}
+
+interface BookingPaymentAccess <<interface>> {
+  + getBookingId() : String
+  + getCustomerId() : int
+  + getAmountDue() : double
+  + isAwaitingPayment() : boolean
+  + savePaymentAndConfirmBooking(payment : Payment) : int
+}
+
+class CashPayment <<control>> {
+  + pay(amount : double) : boolean
+  + getMethodName() : String
+}
+
+class CreditCardPayment <<control>> {
+  + pay(amount : double) : boolean
+  + getMethodName() : String
+}
+
+class Customer <<entity>> {
+  - customerId : int
+  - name : String
+  - email : String
+  - phone : String
+  + updateDetails(name : String, email : String, phone : String) : void
+  + toString() : String
+}
+
+' Layout only (no relationships): alphabetical, left to right, top to bottom
+AdminDashboardPanel -[hidden]right- Booking
+Booking -[hidden]right- BookingStatus
+AdminDashboardPanel -[hidden]down- BookingDao
+BookingDao -[hidden]right- BookingDetails
+BookingDao -[hidden]down- BookingHistoryPanel
+BookingHistoryPanel -[hidden]right- BookingPaymentAccess
+BookingHistoryPanel -[hidden]down- CashPayment
+CashPayment -[hidden]right- CreditCardPayment
+CreditCardPayment -[hidden]right- Customer
+
+@enduml

@@ -1,0 +1,99 @@
+@startuml CD3_ClassDetails_2
+title CustomerDashboardPanel - DebitCardPayment
+
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 40
+
+class CustomerDashboardPanel <<boundary>> {
+  - promoBanner : Label
+  + update(promotionMessage : String) : void
+}
+
+class CustomerManager <<control>> {
+  - users : UserDao
+  + validateCustomerDetails(name : String, email : String, phone : String) : boolean
+  + emailExists(email : String) : boolean
+  + getCustomerDetails(customerId : int) : Customer
+  + updateCustomer(customerId : int, name : String, email : String, phone : String) : boolean
+  + removeCustomer(customerId : int) : boolean
+  ~ {static} validateFieldLengths(name : String, email : String, phone : String) : void
+}
+
+class CustomerPanel <<boundary>> {
+  - nameField : TextField
+  - emailField : TextField
+  - phoneField : TextField
+  - status : Label
+}
+
+class DatabaseBookingPaymentAccess <<control>> {
+  - booking : Booking
+  - payments : PaymentDao
+  + getBookingId() : String
+  + getCustomerId() : int
+  + getAmountDue() : double
+  + isAwaitingPayment() : boolean
+  + savePaymentAndConfirmBooking(payment : Payment) : int
+}
+
+class DatabaseManager <<control>> <<singleton>> {
+  - {static} INSTANCE : DatabaseManager {readOnly}
+  - url : String {readOnly}
+  - user : String {readOnly}
+  - password : String {readOnly}
+  - users : UserDao
+  - flights : FlightDao
+  - bookings : BookingDao
+  - payments : PaymentDao
+  + {static} getInstance() : DatabaseManager
+  + initializeConnection() : void
+  + users() : UserDao
+  + flights() : FlightDao
+  + bookings() : BookingDao
+  + payments() : PaymentDao
+  ~ openConnection() : Connection
+  ~ inTransaction(operation : DatabaseManager.Transaction<T>) : T
+  + validateLogin(login : String, password : String) : String
+  + insertNewUser(userName : String, password : String, role : String, name : String, email : String, phone : String, address : String) : void
+  + insertNewUser(email : String, password : String, role : String, name : String, phone : String, address : String) : void
+  + selectUserInfo() : ArrayList<String>
+  + selectPublicUserInfo() : ArrayList<String>
+  + selectPrivateUserInfo() : ArrayList<String>
+  - userInfo(columns : String) : ArrayList<String>
+  + searchUser(email : String) : Customer
+  + loadUserProfile(email : String) : String[]
+  + updateUserProfile(oldEmail : String, name : String, email : String, phone : String) : boolean
+  + deleteUserProfile(email : String) : boolean
+  - findUserByEmail(email : String) : Customer
+  + editUser(oldEmail : String, userName : String, password : String, name : String, email : String, phone : String, address : String) : void
+  + deleteUser(email : String) : void
+  + selectFlightInfo() : ArrayList<String>
+  + searchFlight(destinationKey : String, date : String) : ArrayList<String>
+  - {static} flatFlightInfo(flights : List<Flight>) : ArrayList<String>
+  + insertNewFlight(code : String, destination : String, date : String, time : String, duration : String, arrival : String, airline : String, price : String) : void
+  + editFlight(code : String, destination : String, date : String, time : String, duration : String, arrival : String, airline : String, price : String) : void
+  + deleteFlight(code : String) : void
+  - {static} parseTime(value : String) : LocalTime
+  - {static} sqlTime(value : LocalTime) : String
+  - {static} setting(name : String, fallback : String) : String
+}
+
+interface "DatabaseManager.Transaction<T>" as Transaction <<interface>> {
+  + run(connection : Connection) : T
+}
+
+class DebitCardPayment <<control>> {
+  + pay(amount : double) : boolean
+  + getMethodName() : String
+}
+
+' Layout only (no relationships): alphabetical, left to right, top to bottom
+CustomerDashboardPanel -[hidden]right- CustomerManager
+CustomerDashboardPanel -[hidden]down- CustomerPanel
+CustomerPanel -[hidden]right- DatabaseBookingPaymentAccess
+CustomerPanel -[hidden]down- DatabaseManager
+DatabaseManager -[hidden]right- Transaction
+Transaction -[hidden]down- DebitCardPayment
+
+@enduml
