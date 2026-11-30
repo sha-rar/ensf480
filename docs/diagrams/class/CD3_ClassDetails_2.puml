@@ -15,6 +15,7 @@ class CustomerManager <<control>> {
   + validateCustomerDetails(name : String, email : String, phone : String) : boolean
   + emailExists(email : String) : boolean
   + getCustomerDetails(customerId : int) : Customer
+  + listCustomers() : List<Customer>
   + updateCustomer(customerId : int, name : String, email : String, phone : String) : boolean
   + removeCustomer(customerId : int) : boolean
   ~ {static} validateFieldLengths(name : String, email : String, phone : String) : void

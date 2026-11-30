@@ -15,6 +15,9 @@ public class Main {
     // The customer dashboard currently registered as a promotion observer
     private static CustomerDashboardPanel customerDashboard;
 
+    // The customer a Flight Agent is working for (null for customers and admins)
+    private static Customer agentCustomer;
+
     public static void main(String[] args) {
 
         // Initialize DB connection (Singleton)
@@ -63,6 +66,7 @@ public class Main {
         showPanel(new LoginPanel(
                 loginManager,
                 Main::showAdminDashboard,
+                Main::showAgentDashboard,
                 Main::showCustomerDashboard,
                 Main::showRegistration));
     }
@@ -106,6 +110,24 @@ public class Main {
         showPanel(new AdminDashboardPanel(
                 loginManager.getCurrentUserName(),
                 Main::logout));
+    }
+
+    private static void showAgentDashboard() {
+        agentCustomer = null;
+        showPanel(new AgentDashboardPanel(
+                loginManager.getCurrentUserName(),
+                customerManager,
+                DatabaseManager.getInstance().flights(),
+                customer -> {
+                    agentCustomer = customer;
+                    showBookings(" ");
+                },
+                Main::logout));
+    }
+
+    // Whose bookings are shown: the agent's chosen customer, or the logged-in customer
+    private static int bookingOwnerId() {
+        return agentCustomer != null ? agentCustomer.getCustomerId() : loginManager.getCurrentUserId();
     }
 
     private static void showCustomerDashboard() {
@@ -153,7 +175,7 @@ public class Main {
         DatabaseManager database = DatabaseManager.getInstance();
         Runnable back = bookingToChange == null ? () -> showPanel(customerDashboard) : () -> showBookings(" ");
         showPanel(new FlightSearchPanel(database.flights(), bookingToChange, flight -> {
-            int customerId = loginManager.getCurrentUserId();
+            int customerId = bookingOwnerId();
             if (bookingToChange == null) {
                 showPayment(database.bookings().createWithFlight(customerId, flight.key()));
             } else {
@@ -164,17 +186,19 @@ public class Main {
     }
 
     private static void showBookings(String message) {
+        String title = agentCustomer != null ? "Bookings for " + agentCustomer.getName() : "My Bookings";
+        Runnable back = agentCustomer != null ? Main::showAgentDashboard : () -> showPanel(customerDashboard);
         showPanel(new BookingHistoryPanel(DatabaseManager.getInstance().bookings(),
-                loginManager.getCurrentUserId(), message,
+                bookingOwnerId(), title, message,
                 Main::showPayment,
                 Main::showFlightSearch,
-                () -> showPanel(customerDashboard)));
+                back));
     }
 
     private static void showPayment(BookingDao.BookingDetails details) {
         try {
             Booking booking = details.booking();
-            Customer customer = loadCurrentCustomer();
+            Customer customer = agentCustomer != null ? agentCustomer : loadCurrentCustomer();
             if (customer == null) {
                 showBookings("Sign in with a customer account to pay for a booking.");
                 return;
@@ -196,6 +220,7 @@ public class Main {
 
     private static void logout() {
         currentCustomer = null;
+        agentCustomer = null;
         if (customerDashboard != null) {
             promotionManager.removeObserver(customerDashboard);
             customerDashboard = null;

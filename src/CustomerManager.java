@@ -1,4 +1,5 @@
 import java.sql.SQLException;
+import java.util.List;
 
 public class CustomerManager {
     private final UserDao users = DatabaseManager.getInstance().users();
@@ -20,6 +21,10 @@ public class CustomerManager {
 
     public Customer getCustomerDetails(int customerId) throws SQLException {
         return users.findCustomer(customerId);
+    }
+
+    public List<Customer> listCustomers() throws SQLException {
+        return users.listCustomers();
     }
 
     public boolean updateCustomer(int customerId, String name, String email, String phone) throws SQLException {

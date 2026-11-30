@@ -23,12 +23,12 @@ final class BookingHistoryPanel extends Panel {
     private final Button cancel = new Button("Cancel Booking");
     private List<BookingDao.BookingDetails> history = List.of();
 
-    BookingHistoryPanel(BookingDao bookings, int customerId, String message,
+    BookingHistoryPanel(BookingDao bookings, int customerId, String title, String message,
             Consumer<BookingDao.BookingDetails> onPay, Consumer<Booking> onChange, Runnable onBack) {
         this.bookings = bookings;
         this.customerId = customerId;
         setLayout(new BorderLayout(10, 12));
-        add(new Label("My Bookings"), BorderLayout.NORTH);
+        add(new Label(title), BorderLayout.NORTH);
 
         details.setEditable(false);
         Panel center = new Panel(new GridLayout(2, 1, 0, 8));

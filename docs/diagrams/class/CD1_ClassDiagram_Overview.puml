@@ -1,5 +1,5 @@
 @startuml CD1_ClassDiagram_Overview
-title Class Diagram - Overview (classes, relationships, multiplicities, stereotypes)
+title Class Diagram - Overview
 
 hide members
 hide empty members
@@ -12,6 +12,7 @@ class LoginPanel <<boundary>>
 class RegistrationPanel <<boundary>>
 interface "RegistrationPanel.AccountCreator" as AccountCreator <<interface>>
 class AdminDashboardPanel <<boundary>>
+class AgentDashboardPanel <<boundary>>
 class FlightEditorDialog <<boundary>>
 interface "FlightEditorDialog.SaveFlight" as SaveFlight <<interface>>
 class CustomerDashboardPanel <<boundary>>
@@ -60,9 +61,11 @@ Main "1" --> "1" CustomerManager : customerManager
 Main "1" --> "1" PromotionManager : promotionManager
 Main "1" --> "0..1" Customer : currentCustomer
 Main "1" --> "0..1" CustomerDashboardPanel : customerDashboard
+Main "1" --> "0..1" Customer : agentCustomer
 Main ..> LoginPanel : <<create>>
 Main ..> RegistrationPanel : <<create>>
 Main ..> AdminDashboardPanel : <<create>>
+Main ..> AgentDashboardPanel : <<create>>
 Main ..> CustomerPanel : <<create>>
 Main ..> FlightSearchPanel : <<create>>
 Main ..> BookingHistoryPanel : <<create>>
@@ -85,6 +88,11 @@ CustomerManager "1" --> "1" UserDao : users
 CustomerManager ..> Customer
 CustomerPanel ..> CustomerManager
 CustomerPanel ..> Customer
+
+' ---------- Flight Agent ----------
+AgentDashboardPanel "1" --> "1" CustomerManager : customerManager
+AgentDashboardPanel "1" --> "1" FlightDao : flights
+AgentDashboardPanel "1" --> "0..*" Customer : listedCustomers
 
 ' ---------- Flight management (admin) ----------
 AdminDashboardPanel "1" --> "1" FlightDao : flights

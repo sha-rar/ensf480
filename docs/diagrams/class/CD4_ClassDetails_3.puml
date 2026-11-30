@@ -92,6 +92,7 @@ class LoginManager <<control>> {
   + isLoggedIn() : boolean
   + isAdministrator(role : String) : boolean
   + isMember(role : String) : boolean
+  + isFlightAgent(role : String) : boolean
 }
 
 class LoginPanel <<boundary>> {
@@ -107,11 +108,14 @@ class Main <<control>> {
   - {static} customerManager : CustomerManager
   - {static} currentCustomer : Customer
   - {static} customerDashboard : CustomerDashboardPanel
+  - {static} agentCustomer : Customer
   + {static} main(args : String[]) : void
   - {static} showPanel(panel : Component) : void
   - {static} showLogin() : void
   - {static} showRegistration() : void
   - {static} showAdminDashboard() : void
+  - {static} showAgentDashboard() : void
+  - {static} bookingOwnerId() : int
   - {static} showCustomerDashboard() : void
   - {static} showProfile() : void
   - {static} loadCurrentCustomer() : Customer

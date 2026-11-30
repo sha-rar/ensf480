@@ -42,4 +42,5 @@ public class LoginManager {
 
     public boolean isAdministrator(String role) {return "Administrator".equalsIgnoreCase(role);}
     public boolean isMember(String role) {return "Member".equalsIgnoreCase(role);}
+    public boolean isFlightAgent(String role) {return "Flight Agent".equalsIgnoreCase(role);}
 }
