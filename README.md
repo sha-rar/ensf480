@@ -4,6 +4,13 @@
 - javac -d bin -cp lib/mysql-connector-j-26.10.0.jar src/*.java database/*.java
 ### run:
 - java -cp "bin;lib/mysql-connector-j-26.10.0.jar" Main
+- ### Run the compiled JAR
+
+Keep `FlightManager.jar` and the `lib/` folder in the project root. Start MySQL, then run:
+
+```bat
+java -cp "FlightManager.jar;lib/*" Main
+```
 
 ## Group Members
 * Paolo Abad ( | paolo.abad@ucalgary.ca)
@@ -14,13 +21,13 @@
 
  ## Project Overview
 
-The Flight Reservation Application is a standalone, single-user Java desktop application. It simulates flight booking and administration while applying object-oriented design and domain-driven design concepts. The GUI opens with a choice of user role.
+The Flight Reservation Application is a standalone, single-user Java desktop application. It simulates flight booking and administration while applying object-oriented design and domain-driven design concepts. The application opens with a login screen and displays the dashboard according to the user's role.
 
-| Role | Planned capabilities |
+| Role | Implemented capabilities |
 | --- | --- |
-| Customer | Search flights, make or cancel bookings, and review booking history. |
-| Flight Agent | Manage customer profiles, modify reservations, and view flight schedules. |
-| System Administrator | Add, update, or remove flights and manage routes, aircraft, and schedules. |
+| Customer | Register, manage their own profile, search flights, create bookings, view booking history, change or cancel eligible bookings, make simulated payments, and view promotions. |
+| Flight Agent | View customer information, assist with booking changes, cancellations and payments, and view flight schedules. |
+| System Administrator | Add, update, and remove flights. |
 
 ### Customer bookings
 
@@ -50,10 +57,31 @@ Sign in as a customer and open **Browse Flights** to search, view flight details
 - State transition diagrams for the [system](docs/diagrams/state/images/ST1_System.png), [payment](docs/diagrams/state/images/ST2_Payment.png), [reservation](docs/diagrams/state/images/ST3_Reservation.png), and [flight](docs/diagrams/state/images/ST4_Flight.png)
 - [Package diagram](docs/diagrams/package/images/PKG1_SystemPackages.png) and [class table](docs/diagrams/package/PackageClasses.md)
 
-## Repository and Setup
+## Setup
 
-- TBA: build and run instructions.
+Requires Java 25 to run the included JAR and MySQL 8.0 or later.
 
+Run these scripts in MySQL Workbench as an administrator:
+
+1. `database/FlightManager.sql`
+2. `database/DemoData.sql`
+
+For an older database without `UserID` and `FlightKey`, run `database/UpgradeSharedSchema.sql` once first.
+
+Default database connection:
+- URL: `jdbc:mysql://localhost:3306/FLIGHTMANAGER`
+- Username: `user`
+- Password: `password`
+
+Keep MySQL running, then use the compile and run commands above.
+
+### Demo Accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Customer | jd32@gmail.com | VerryBerry@32 |
+| Administrator | malcolm.t@gmail.com | YouOweMe24 |
+| Flight Agent | agatha.agent@gmail.com | AgentPass@7 |
 ## Course References
 
-- TBA.
+- Course project instructions and rubrics are included in `docs/term-project-guidelines/`.
