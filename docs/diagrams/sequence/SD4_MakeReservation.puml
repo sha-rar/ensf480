@@ -57,8 +57,11 @@ activate FSP
 FSP -> FSP : flight = selectedFlight()
 FSP -> Main : onSelect.select(flight)
 activate Main
+Main -> Main : customerId = bookingOwnerId()
+activate Main
 Main -> LM : getCurrentUserId()
 LM --> Main : customerId
+deactivate Main
 Main -> BD : createWithFlight(customerId, flight.key())
 activate BD
 group inTransaction (DatabaseManager)
