@@ -137,14 +137,12 @@ DatabaseBookingPaymentAccess "1" --> "1" PaymentDao : payments
 ' ---------- Singleton + data access ----------
 DatabaseManager "1" --> "1" DatabaseManager : INSTANCE
 DatabaseManager +-- Transaction
-DatabaseManager "1" *--> "1" UserDao : users
-DatabaseManager "1" *--> "1" FlightDao : flights
-DatabaseManager "1" *--> "1" BookingDao : bookings
-DatabaseManager "1" *--> "1" PaymentDao : payments
-UserDao "1" --> "1" DatabaseManager : database
-FlightDao "1" --> "1" DatabaseManager : database
-BookingDao "1" --> "1" DatabaseManager : database
-PaymentDao "1" --> "1" DatabaseManager : database
+' One line per DAO, navigable both ways (no arrowheads): DatabaseManager has
+' the DAO field (users/flights/...) and the DAO has a "database" field back.
+DatabaseManager "1" *-- "1" UserDao : users / database
+DatabaseManager "1" *-- "1" FlightDao : flights / database
+DatabaseManager "1" *-- "1" BookingDao : bookings / database
+DatabaseManager "1" *-- "1" PaymentDao : payments / database
 UserDao +-- AuthenticatedUser
 UserDao ..> Customer
 FlightDao ..> Flight
