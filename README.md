@@ -4,6 +4,13 @@
 - javac -d bin -cp lib/mysql-connector-j-26.10.0.jar src/*.java database/*.java
 ### run:
 - java -cp "bin;lib/mysql-connector-j-26.10.0.jar" Main
+- ### Run the compiled JAR
+
+Keep `FlightManager.jar` and the `lib/` folder in the project root. Start MySQL, then run:
+
+```bat
+java -cp "FlightManager.jar;lib/*" Main
+```
 
 ## Group Members
 * Paolo Abad ( | paolo.abad@ucalgary.ca)
