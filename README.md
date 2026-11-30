@@ -59,7 +59,7 @@ Sign in as a customer and open **Browse Flights** to search, view flight details
 
 ## Setup
 
-Requires JDK 21 and MySQL 8.0 or later. The JDBC driver is included in `lib/`.
+Requires Java 25 to run the included JAR and MySQL 8.0 or later.
 
 Run these scripts in MySQL Workbench as an administrator:
 
